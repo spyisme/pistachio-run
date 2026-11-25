@@ -1,0 +1,42 @@
+# Chocolate Works
+width 4080
+spawn 105 556
+platform 0 618 1310 125
+platform 1450 618 1040 125
+platform 2650 618 1430 125
+ledge 440 498 177 25
+ledge 745 464 190 25
+ledge 1100 495 190 25
+ledge 1510 485 191 25
+ledge 1910 478 163 25
+ledge 2195 479 260 25
+ledge 2690 493 172 25
+ledge 3000 476 194 25
+ledge 3360 485 173 25
+hazard 988 593 82 25
+hazard 2110 593 92 25
+hazard 3195 593 100 25
+checkpoint 1540 556
+checkpoint 2715 556
+pickup lotus 220 570 23
+pickup nutella 640 570 3
+pickup life 1480 570 2
+pickup lotus 1740 570 22
+pickup shield 1950 433 6
+pickup life 2785 570 2
+pickup nutella 2860 570 4
+pickup lotus 3270 432 18
+pickup life 3530 570 2
+crate life 512 452 2
+crate star 3090 430 100
+enemy dubai 590 544
+enemy ashtota 800 414
+enemy croissant 1190 563
+enemy konafa 1600 436
+enemy dubai 1890 544
+enemy icecream 2180 541
+enemy croissant 2410 563
+enemy dubai 2875 544
+enemy konafa 3400 436
+enemy dubai 3690 544
+exit 3910 504 86 114

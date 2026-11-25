@@ -1,0 +1,7 @@
+# One target on a flat lane for an exactly-once loot test.
+width 1600
+spawn 100 556
+platform 0 618 1600 130
+pickup lotus 101 570 12
+enemy jar 410 559
+exit 1500 504 86 114

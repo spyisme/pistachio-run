@@ -1,0 +1,38 @@
+# Frost Market
+width 3450
+spawn 105 556
+platform 0 618 890 125
+platform 1030 618 940 125
+platform 2125 618 1325 125
+ledge 360 492 180 24
+ledge 650 472 173 24
+ledge 1090 488 175 24
+ledge 1370 466 176 24
+ledge 1650 495 185 24
+ledge 2220 482 171 24
+ledge 2520 472 178 24
+ledge 2920 484 175 24
+hazard 1340 594 102 24
+hazard 2730 592 100 26
+checkpoint 1130 556
+checkpoint 2190 556
+pickup lotus 205 570 23
+pickup life 1100 570 2
+pickup lotus 1540 570 18
+pickup jump 1715 448 5
+pickup life 2250 570 2
+pickup lotus 2420 570 18
+pickup shield 2550 425 5
+pickup life 2960 570 2
+crate golden 425 446 0
+crate nutella 2970 438 3
+enemy jar 475 559
+enemy icecream 744 541
+enemy ashtota 1160 438
+enemy konafa 1430 417
+enemy icecream 1700 541
+enemy croissant 1915 563
+enemy icecream 2370 541
+enemy jar 2660 559
+enemy icecream 3130 541
+exit 3300 504 86 114

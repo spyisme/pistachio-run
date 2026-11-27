@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presenter 1 Study Guide | Escape from Pistachio</title>
+  <link rel="stylesheet" href="study.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="links"><a href="../index.html">Presentation overview</a><a href="presenter-2.html">Presenter 2 study guide</a></div>
+    <h1>Presenter 1 · Qt, screens and rendering</h1>
+    <p>Follow a key press from Qt to the active screen, then follow a draw call back out to the window. Your demo is opening the game, moving, pausing and resuming the same level.</p>
+  </header>
+  <div class="layout">
+    <nav aria-label="Presenter 1 topics">
+      <strong>Study order</strong>
+      <ul>
+        <li><a href="#startup">Startup and folders</a></li>
+        <li><a href="#input">Input</a></li>
+        <li><a href="#clock">Game loop</a></li>
+        <li><a href="#screens">Screen transitions</a></li>
+        <li><a href="#render">Drawing a frame</a></li>
+        <li><a href="#media">Sprites and sound</a></li>
+        <li><a href="#oop">OOP in your half</a></li>
+        <li><a href="#demo">Demo and questions</a></li>
+      </ul>
+    </nav>
+    <div>
+      <section id="startup">
+        <h2>Startup and the Qt boundary</h2>
+        <ol class="steps" aria-label="Startup order">
+          <li>main()</li><li>QApplication</li><li>Game widget</li><li>MenuState</li><li>Qt event loop</li>
+        </ol>
+        <p><code>main()</code> creates the <code>QApplication</code> first. It passes the executable directory to <code>pistachio::Game</code>, resizes the widget to its preferred size, shows it, then enters <code>app.exec()</code>. From there, Qt delivers events such as keys, timer timeouts and paint requests.</p>
+        <p><code>Game</code> is a <code>QWidget</code>. Its implementation object owns the input handler, screen stack, resources and timers. At startup it looks for a <code>levels</code> directory containing <code>1.level</code> and finds the artwork relative to the data. Creating the screen stack puts <code>MenuState</code> on it. Selecting Start constructs <code>PlayState</code> and loads the first level.</p>
+        <p>CMake builds <code>pistachio_core</code> for game rules and screen flow. The Qt widget target links that core, Qt Widgets for the window and Qt Multimedia for sound. The standalone executable adds the small <code>main()</code>. The same widget can also live inside an existing Qt application.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/window/main.cpp"><code>main.cpp</code></a>, <a href="../game/window/include/pistachio/Game.hpp"><code>Game.hpp</code></a>, <a href="../game/window/Game.cpp"><code>Game.cpp</code></a> and <a href="../CMakeLists.txt"><code>CMakeLists.txt</code></a>.</p>
+      </section>
+
+      <section id="input">
+        <h2>What happens when you press a key?</h2>
+        <p><code>Game::event()</code> receives Qt keyboard and mouse events. It accepts the keys the game uses and forwards them through <code>dispatch()</code>. Other events can reach <code>QWidget::event()</code>. <code>Input::handle()</code> tracks held controls and returns an optional screen action such as <code>Cancel</code> or <code>Click</code>.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Input</th><th scope="col">What the code stores or sends</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd>A</kbd> / <kbd>D</kbd> or arrows</th><td>The held keys produce <code>Controls::move</code> of −1, 0 or +1. Pressing both directions cancels movement input.</td></tr>
+              <tr><th scope="row"><kbd>W</kbd></th><td>Sets <code>jumpPressed_</code> for the next simulation sample. It also emits <code>Action::Up</code> for menus.</td></tr>
+              <tr><th scope="row"><kbd>L</kbd> or left click</th><td>A tap is saved until sampling. Holding either input keeps attack active, and the weapon’s cooldown determines when it can fire again. A mouse press can also click a menu button.</td></tr>
+              <tr><th scope="row"><kbd>1</kbd>–<kbd>4</kbd></th><td>Stores a one-shot weapon slot. The gameplay code checks whether that slot is unlocked.</td></tr>
+              <tr><th scope="row"><kbd>Esc</kbd> or focus loss</th><td>Escape emits <code>Cancel</code>. Losing focus clears held and one-shot input, then sends <code>FocusLost</code>. Both can pause active play.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>Input::sample()</code> builds <code>Controls</code> and clears the one-shot values. This prevents a single tap from becoming several jump or weapon-selection commands if the timer runs multiple simulation steps. Mouse positions are converted from widget pixels into the game’s logical coordinates before menu buttons test them.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/window/Input.cpp"><code>Input.cpp</code></a>, <a href="../game/window/Input.hpp"><code>Input.hpp</code></a> and <a href="../game/world/Types.hpp"><code>Types.hpp</code></a> for <code>Controls</code>.</p>
+      </section>
+
+      <section id="clock">
+        <h2>A timer callback can run several simulation steps</h2>
+        <p>The widget asks <code>QTimer</code> for an 8 ms interval. <code>QElapsedTimer</code> measures how much time actually passed. <code>Game::tick()</code> adds that time to an accumulator, with each callback contributing at most 0.10 seconds. It spends the accumulated time in fixed <code>1/120</code>-second steps and saves the remainder for the next callback.</p>
+        <p>For example, if 20 ms is available, the loop runs two steps of about 8.33 ms each and carries roughly 3.33 ms forward. Every step samples input, updates the active screen and drains sound cues. After the loop, <code>QWidget::update()</code> requests a repaint. The widget starts the timer when shown and stops it when hidden.</p>
+        <pre><code>constexpr float fixedStep = 1.f / 120;
+// Each full step sends the same dt to the active screen.
+impl_-&gt;states.update(fixedStep, impl_-&gt;input.sample());</code></pre>
+        <p>The simulation step is the time input to movement, collision, cooldowns and animation. A paint event uses the latest resulting state. This distinction explains why the simulation can catch up after an uneven callback without requiring a paint for every calculation.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/window/Game.cpp"><code>Game::tick()</code>, <code>showEvent()</code> and <code>hideEvent()</code></a>.</p>
+      </section>
+
+      <section id="screens">
+        <h2>Why pause preserves the same level</h2>
+        <p><code>StateStack</code> owns screens as <code>std::unique_ptr&lt;GameState&gt;</code>. The base class gives each screen <code>handle()</code>, <code>update()</code> and <code>render()</code>. Keyboard actions and the simulation go to the top screen. Rendering walks the stack from bottom to top, so an overlay can draw over existing gameplay.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">What happens</th><th scope="col">What the stack does</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Start from the menu</th><td><code>replace()</code> swaps the menu for a <code>PlayState</code> that owns a <code>Level</code>.</td></tr>
+              <tr><th scope="row">Pause, then resume</th><td><code>overlay()</code> pushes <code>PauseState</code> on top of play. Its update does nothing. <code>dismiss()</code> removes it, exposing the original <code>PlayState</code>.</td></tr>
+              <tr><th scope="row">Lose the last life</th><td>After the level finishes the player’s death animation, it reports <code>Defeated</code>. The stack overlays <code>GameOverState</code>. Pressing <kbd>R</kbd> starts that stage again from its spawn using the stage-entry score and nut count.</td></tr>
+              <tr><th scope="row">Touch an open exit</th><td><code>Cleared</code> tells <code>PlayState</code> to move the player into the next level, or replace play with <code>VictoryState</code> after level five.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A screen can ask to replace itself while its callback is running. <code>StateStack::applyChange()</code> runs after that callback returns, so the screen object stays alive until its method finishes. The game also clears any pending single-press input after a screen change.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/window/Screens.hpp"><code>Screens.hpp</code></a> and <a href="../game/window/Screens.cpp"><code>Screens.cpp</code></a>. In the source, search for <code>applyChange</code> and <code>PlayState::update</code>.</p>
+      </section>
+
+      <section id="render">
+        <h2>How one frame reaches the screen</h2>
+        <ol class="steps" aria-label="Order of rendering">
+          <li>paintEvent()</li><li>QPainter</li><li>RenderSurface</li><li>Background</li><li>World</li><li>HUD</li>
+        </ol>
+        <p><code>Game::paintEvent()</code> fills the widget’s background and makes a <code>RenderSurface</code> for the current paint call. The surface converts game draw commands such as <code>box()</code> and <code>sprite()</code> into Qt calls. The core asks for shapes, text and images through <code>Canvas</code>.</p>
+        <ol>
+          <li><code>PlayState::render()</code> begins in screen coordinates and draws the background. <code>Background</code> shifts artwork by a fraction of the camera motion, giving the scene depth.</li>
+          <li><code>world(level_.cameraLeft())</code> subtracts the camera’s left edge from the drawing coordinates. For example, an actor at world x = 900 appears at logical screen x = 600 when the camera’s left edge is 300, before scaling or shake.</li>
+          <li><code>renderWorld()</code> draws tiles, actors and particles. <code>renderHUD()</code> follows a return to screen coordinates, so lives, ammo and score stay anchored while the scenery scrolls.</li>
+        </ol>
+        <p>The logical view is 1280 × 720. <code>RenderSurface</code> centers and scales that rectangle to fit the widget. Its <code>logical()</code> function does the inverse conversion for clicks. <code>Camera</code> follows the player smoothly, clamps the view to level boundaries and provides an offset for the brief shake after the last life is lost.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/graphics/Canvas.hpp"><code>Canvas.hpp</code></a>, <a href="../game/graphics/Resources.cpp"><code>Resources.cpp</code></a>, <a href="../game/graphics/Camera.cpp"><code>Camera.cpp</code></a>, <a href="../game/graphics/Background.cpp"><code>Background.cpp</code></a> and <a href="../game/graphics/HUD.cpp"><code>HUD.cpp</code></a>.</p>
+      </section>
+
+      <section id="media">
+        <h2>How sprites, effects and audio are selected</h2>
+        <ul>
+          <li><code>Assets</code> reads the <code>atlas.txt</code> metadata and caches the PNG sheets as Qt pixmaps. An atlas entry carries a clip name, file, frame rate, loop setting and the rectangle and pivot of each frame.</li>
+          <li>The actor’s <code>Animator</code> records a pose such as run or hurt and the time spent in it. <code>Animation::frame()</code> uses time × frames per second. Looping clips wrap around, and one-shot clips stop on their last frame.</li>
+          <li><code>SpriteRenderer</code> selects the pose’s clip, crops its rectangle from the sheet, anchors the frame at its pivot and flips it for leftward facing. <code>Art.cpp</code> contains procedural drawings used where artwork is missing.</li>
+          <li><code>Particles</code> draws temporary effects such as hit flashes and floating points. The game treats a sound as a named <code>Cue</code>. <code>Game::tick()</code> takes cues from the screen stack and <code>Resources::play()</code> uses Qt Multimedia to play them. Missing optional WAV files use generated sounds.</li>
+        </ul>
+        <p class="files"><strong>Open</strong> <a href="../game/graphics/Assets.cpp"><code>Assets.cpp</code></a>, <a href="../assets/processed/atlas.txt"><code>atlas.txt</code></a>, <a href="../game/graphics/Animation.cpp"><code>Animation.cpp</code></a>, <a href="../game/graphics/SpriteRenderer.cpp"><code>SpriteRenderer.cpp</code></a>, <a href="../game/graphics/Art.cpp"><code>Art.cpp</code></a> and <a href="../game/graphics/Particles.cpp"><code>Particles.cpp</code></a>.</p>
+      </section>
+
+      <section id="oop">
+        <h2>OOP examples you can point to</h2>
+        <ul>
+          <li><strong>Encapsulation.</strong> <code>StateStack</code> keeps the screen vector and pending change private. A screen requests <code>overlay()</code> or <code>replace()</code> through a public method. The stack decides when to apply it.</li>
+          <li><strong>Inheritance.</strong> <code>Game : public QWidget</code> reuses Qt’s widget support and overrides callbacks such as <code>paintEvent()</code>. The screen classes also derive from <code>GameState</code>.</li>
+          <li><strong>Abstraction.</strong> <code>Canvas</code> defines draw operations. The caller can draw a rectangle without knowing how <code>QPainter</code> represents it. The tests also supply a canvas that records draw calls.</li>
+          <li><strong>Polymorphism.</strong> <code>states_.back()-&gt;update(...)</code> calls the active screen’s override. In play the call updates the level, while in pause it runs the empty pause update.</li>
+        </ul>
+        <p class="files"><strong>Open</strong> <a href="../game/window/Screens.hpp"><code>Screens.hpp</code></a>, <a href="../game/window/Screens.cpp"><code>Screens.cpp</code></a>, <a href="../game/window/include/pistachio/Game.hpp"><code>Game.hpp</code></a>, <a href="../game/graphics/Canvas.hpp"><code>Canvas.hpp</code></a> and the <a href="../index.html#oop">shared OOP examples</a>.</p>
+      </section>
+
+      <section id="demo">
+        <h2>Rehearse a four-minute presentation</h2>
+        <ol>
+          <li><strong>First minute.</strong> Point to <code>main()</code> and say which parts Qt supplies. Show the event loop, then start stage one with <kbd>Enter</kbd>.</li>
+          <li><strong>Second minute.</strong> Tap <kbd>D</kbd> and then hold it. Explain how <code>Input::sample()</code> sends held controls to the fixed-step update.</li>
+          <li><strong>Third minute.</strong> Release movement, press <kbd>Esc</kbd> and show the paused level. Press <kbd>Esc</kbd> again. Explain <code>overlay()</code> and <code>dismiss()</code>.</li>
+          <li><strong>Final minute.</strong> Point out how the environment scrolls while the HUD stays in place. Hand off to Presenter 2 in stage one.</li>
+        </ol>
+        <blockquote>“Qt gave us the input. The screen stack chose where to send it. <code>PlayState</code> now passes those controls to <code>Level::update()</code>, where movement, combat and scoring happen.”</blockquote>
+        <h3>Questions to practise</h3>
+        <details open><summary>When does pressing Escape actually change the stack?</summary><p><code>Input</code> emits <code>Cancel</code>. <code>PlayState::handle()</code> requests a pause overlay. <code>StateStack::handle()</code> calls <code>applyChange()</code> after the play callback returns.</p></details>
+        <details open><summary>What keeps the HUD from moving with the camera?</summary><p>The world is drawn after <code>world(cameraLeft)</code>. The HUD is drawn after <code>screen()</code> restores a transform with no camera offset.</p></details>
+        <details open><summary>How can you test pause without Qt?</summary><p><code>stateTransitions()</code> sends actions directly to the screen stack and uses an <code>AuditCanvas</code> to check the player’s position while paused and after resuming. See <a href="../game/tests/core_tests.cpp"><code>core_tests.cpp</code></a>.</p></details>
+        <details open><summary>What happens on the gameplay side when someone presses L?</summary><p>The sampled control reaches <code>Player::tryAttack()</code>. The equipped weapon queues a hitbox or projectile after its shared checks. The level resolves combat and processes any rewards. See <a href="presenter-2.html#combat">Presenter 2’s combat trace</a>.</p></details>
+      </section>
+    </div>
+  </div>
+  <footer class="links"><a href="../index.html">Presentation overview</a><a href="presenter-2.html">Presenter 2 study guide</a><a href="OOP.md">OOP reference and class diagram</a></footer>
+</main>
+</body>
+</html>

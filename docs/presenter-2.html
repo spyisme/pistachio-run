@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presenter 2 Study Guide | Escape from Pistachio</title>
+  <link rel="stylesheet" href="study.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="links"><a href="../index.html">Presentation overview</a><a href="presenter-1.html">Presenter 1 study guide</a></div>
+    <h1>Presenter 2 · Levels, actors and combat</h1>
+    <p>Follow one simulation step inside <code>Level::update()</code>. Your demo is collecting the Butter Knife, defeating a jar, picking up its loot and showing how one-way ledges work.</p>
+  </header>
+  <div class="layout">
+    <nav aria-label="Presenter 2 topics">
+      <strong>Study order</strong>
+      <ul>
+        <li><a href="#levels">Level files and campaign</a></li>
+        <li><a href="#step">One simulation step</a></li>
+        <li><a href="#movement">Movement and lives</a></li>
+        <li><a href="#combat">Weapons and damage</a></li>
+        <li><a href="#enemies">Enemy behavior</a></li>
+        <li><a href="#rewards">Loot and pickups</a></li>
+        <li><a href="#oop">OOP in your half</a></li>
+        <li><a href="#demo">Demo and questions</a></li>
+      </ul>
+    </nav>
+    <div>
+      <section id="levels">
+        <h2>How the five level files create the campaign</h2>
+        <p><code>PlayState</code> owns the active <code>Level</code>. The constructor loads the file named for its stage number, such as <code>1.level</code>. <code>Level::load()</code> reads one line at a time. <code>readEntry()</code> interprets the row and uses factories like <code>makeEnemy()</code> and <code>makePickup()</code> to create objects. An invalid row produces an error with the file name and line number.</p>
+        <p>These rows come from Pistachio Invasion. Coordinates start at the top left and y increases downward. Rectangle rows are written as x, y, width and height.</p>
+        <pre><code>width 3850
+spawn 105 556
+platform 0 618 900 125
+ledge 500 498 220 26
+pickup knife 350 570 0
+enemy jar 622 559
+exit 3690 504 86 114</code></pre>
+        <p>The platform row creates solid terrain. The ledge row creates a one-way surface. The knife row places an item with a supply amount of zero because the knife uses unlimited attacks. The enemy row passes <code>jar</code> to <code>makeEnemy()</code>, which constructs a <code>PistachioJar</code> at the specified position.</p>
+        <ol>
+          <li><a href="../assets/levels/1.level">Pistachio Invasion</a> starts with basic jumps, the Butter Knife pickup and jars.</li>
+          <li><a href="../assets/levels/2.level">Ashtota Alley</a> introduces Croissants and the Nutella Bomb pickup.</li>
+          <li><a href="../assets/levels/3.level">Frost Market</a> places multiple Ice Cream enemies along the route.</li>
+          <li><a href="../assets/levels/4.level">Chocolate Works</a> places several armored Dubai Chocolate enemies.</li>
+          <li><a href="../assets/levels/5.level">Royal Pistachio Palace</a> contains King Pistachio. The exit stays locked while the boss is alive.</li>
+        </ol>
+        <p>On a normal stage clear, the play screen transfers the existing player with <code>takePlayer()</code> and forwards the score. The new level moves that player to its spawn and restores one life up to the cap. Inventory carries over with the player. The final clear opens the victory screen. Retrying after game over creates a fresh player for that stage with the stage-entry score and nut count.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/world/Level.hpp"><code>Level.hpp</code></a> for <code>stageCount</code> and ownership, <a href="../game/world/Level.cpp"><code>Level.cpp</code></a> for parsing and the boss gate, and <a href="../game/window/Screens.cpp"><code>Screens.cpp</code></a> for the transition.</p>
+      </section>
+
+      <section id="step">
+        <h2>Read one step in the order it happens</h2>
+        <ol class="steps" aria-label="Level simulation order">
+          <li>Controls</li><li>Actors</li><li>Combat</li><li>Rewards and removal</li><li>Fall, camera and exit</li>
+        </ol>
+        <p><code>PlayState::update()</code> sends a sampled <code>Controls</code> value and <code>dt</code> to <code>Level::update()</code>. The level clamps <code>dt</code>, advances timers and builds an <code>UpdateContext</code> containing references to physics, terrain, combat and the player. Actors use that context to inspect their surroundings or request a combat action.</p>
+        <ol>
+          <li><code>updateActors()</code> updates the player, checks checkpoints and updates pickups, enemies and crates. A crate can also take damage when the player jumps into it from below.</li>
+          <li><code>resolveCombat()</code> gathers temporary <code>CombatTarget*</code> pointers for the player and living enemies and crates. It advances existing projectiles, checks hazards, resolves queued hitboxes and creates projectiles from queued shots.</li>
+          <li><code>retireEntities()</code> awards points, creates drops and removes expired or spent objects. This runs after combat, so the borrowed pointers stay valid through hit resolution.</li>
+          <li>The level handles falls, updates the camera and checks the exit. It returns <code>Playing</code>, <code>Defeated</code> or <code>Cleared</code>. On the death path, the death animation runs before the level returns <code>Defeated</code>.</li>
+        </ol>
+        <p class="files"><strong>Open</strong> <a href="../game/world/Level.cpp"><code>Level.cpp</code></a> and <a href="../game/world/UpdateContext.hpp"><code>UpdateContext.hpp</code></a>. Start at <code>Level::update()</code> and follow its three main gameplay calls.</p>
+      </section>
+
+      <section id="movement">
+        <h2>Movement, one-way platforms and lives</h2>
+        <p><code>Player::update()</code> ticks status effects and weapon cooldowns, changes the equipped slot if it is unlocked, then calls <code>updateMovement()</code> and <code>tryAttack()</code>. At the end it picks a pose such as run, jump, attack or hurt.</p>
+        <p><code>updateMovement()</code> steers toward a target speed based on direction, sprint and active effects. <code>jumpGrace_</code> allows a jump for 0.10 seconds after leaving solid footing. <code>jumpBuffer_</code> remembers a jump press for 0.13 seconds, so a press just before landing can still trigger a jump. Jumping sets a negative vertical velocity because y increases downward.</p>
+        <p><code>Character::move()</code> adds gravity and passes a rectangular body, velocity and terrain to <code>Physics::move()</code>. Physics limits horizontal movement against solid walls first, then resolves vertical movement. One-way ledges only enter the vertical collision check when the body is descending and its feet began at or above the ledge top. That is why you can jump up through a ledge and land on its top.</p>
+        <p>The player starts with five lives. An accepted hit costs one life even when the incoming attack has a larger damage value. Temporary immunity stops repeated overlap damage, and a shield can block incoming damage. A fall costs one life through a separate damage path that bypasses immunity. A surviving player respawns at the most recent checkpoint or the stage spawn. Each checkpoint restores one life the first time it is reached, up to five.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/actors/Player.cpp"><code>Player.cpp</code></a>, <a href="../game/actors/Character.cpp"><code>Character.cpp</code></a>, <a href="../game/world/Physics.cpp"><code>Physics.cpp</code></a> and <a href="../game/world/TileMap.hpp"><code>TileMap.hpp</code></a>.</p>
+      </section>
+
+      <section id="combat">
+        <h2>Trace a punch and a projectile</h2>
+        <p>Pressing <kbd>L</kbd> or left-clicking sets the attack control. <code>Player::tryAttack()</code> finds the equipped weapon and passes an <code>AttackContext</code> with the attack origin, facing direction and combat interface. <code>Weapon::attack()</code> rejects an attack on cooldown or a limited weapon with empty ammo. A successful attack calls <code>perform()</code>, starts cooldown, reduces limited ammo by one and queues an attack sound.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Slot</th><th scope="col">What its override sends to combat</th><th scope="col">Resources</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd>1</kbd> Fists</th><td><code>strike()</code> queues a short rectangular melee hitbox.</td><td>Unlimited</td></tr>
+              <tr><th scope="row"><kbd>2</kbd> Butter Knife</th><td><code>strike()</code> queues a wider slash with higher base damage.</td><td>Unlimited</td></tr>
+              <tr><th scope="row"><kbd>3</kbd> Lotus Gun</th><td><code>launch()</code> queues a fast projectile. The Jammed effect can block this weapon.</td><td>Up to 48 rounds</td></tr>
+              <tr><th scope="row"><kbd>4</kbd> Nutella Bomb</th><td><code>launch()</code> queues an arcing projectile that can create an area hitbox on impact or expiration.</td><td>Up to 12 bombs</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What happens after the weapon calls combat?</h3>
+        <p><strong>Melee.</strong> During the current level step, <code>Combat::resolve()</code> tests queued hitboxes against target bounds. <code>Combat::hit()</code> rejects same-team attacks and calls the target’s <code>takeDamage()</code>. An accepted hit queues effects and sound.</p>
+        <p><strong>Projectile.</strong> The level turns a queued <code>Shot</code> into a <code>Projectile</code> after resolving the step’s hitboxes. On the next step, it moves the projectile. <code>Projectile::collide()</code> checks along the travelled path for the first opposing target. This lets a quick shot hit something it passed through between steps. A bomb queues an explosion. Combat checks the blast radius against each target’s bounds and directs knockback away from its center.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/actors/Weapon.hpp"><code>Weapon.hpp</code></a>, <a href="../game/actors/Weapon.cpp"><code>Weapon.cpp</code></a>, <a href="../game/world/Combat.cpp"><code>Combat.cpp</code></a> and <a href="../game/actors/Projectile.cpp"><code>Projectile.cpp</code></a>.</p>
+      </section>
+
+      <section id="enemies">
+        <h2>One enemy base class, seven behaviors</h2>
+        <p>The level stores enemies as <code>std::unique_ptr&lt;Enemy&gt;</code>. <code>Enemy::update()</code> handles shared timers, calls the concrete enemy’s virtual <code>behave()</code>, applies movement and checks for contact with the player. It also chooses an animation. A derived class can give a warning or change incoming damage through overrides.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Enemy</th><th scope="col">What to look for in its code</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Pistachio Jar</th><td>Faces and chases a nearby player when it can move safely.</td></tr>
+              <tr><th scope="row">Ashtota</th><td>Waits on the ground, then hops when the player is close enough.</td></tr>
+              <tr><th scope="row">Konafa</th><td>Shows an aiming warning, then fires a ranged shot.</td></tr>
+              <tr><th scope="row">Croissant</th><td>Cycles through warning, charge and recovery.</td></tr>
+              <tr><th scope="row">Ice Cream</th><td>Fires a slow-inducing projectile and can slow the player on contact.</td></tr>
+              <tr><th scope="row">Dubai Chocolate</th><td>Overrides <code>mitigate()</code> to reduce incoming damage.</td></tr>
+              <tr><th scope="row">King Pistachio</th><td>Alternates rushes and projectile volleys with warnings. At half health or below, it rushes faster and fires five projectiles per volley instead of three.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>To explain adding an enemy, point to <code>makeEnemy()</code>. A new class supplies its own <code>behave()</code>, the factory maps a level ID to it, and a level row places it. The shared update loop already works with an <code>Enemy</code> pointer.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/actors/Enemies.hpp"><code>Enemies.hpp</code></a> and <a href="../game/actors/Enemies.cpp"><code>Enemies.cpp</code></a>. Compare <code>PistachioJar::behave()</code> with <code>Croissant::behave()</code>.</p>
+      </section>
+
+      <section id="rewards">
+        <h2>What happens when an enemy or crate is defeated?</h2>
+        <p><code>Level::retireEntities()</code> calls <code>startDeath()</code> when an enemy is defeated or falls out of the world. That call reports the start only once. The level can award points and spawn loot immediately, while a normal defeat animation remains visible. <code>Loot::drop()</code> chooses a nut count from the enemy’s configured range and gives each dropped nut an impulse so it bounces.</p>
+        <p><code>Pickup::update()</code> handles movement and collection. On overlap with the living player, it calls the pickup’s virtual <code>apply()</code>. Hearts restore lives, supplies unlock or refill weapons, boosts have timers, and keys open locked crates. A normal pistachio adds one nut and returns 10 points, while a golden one returns 50 points. The level adds each collected pickup’s score and removes the pickup.</p>
+        <p>A normal crate loses durability from attacks. A locked crate opens when a player with a key comes close, and consumes one key. Once the crate is gone, the level creates its configured pickup. Crates and characters both implement <code>CombatTarget</code>, while each implements its own damage rules.</p>
+        <p class="files"><strong>Open</strong> <a href="../game/world/Loot.cpp"><code>Loot.cpp</code></a>, <a href="../game/actors/Pickup.cpp"><code>Pickup.cpp</code></a>, <a href="../game/actors/Crate.cpp"><code>Crate.cpp</code></a> and <a href="../game/world/Level.cpp"><code>Level::retireEntities()</code></a>.</p>
+      </section>
+
+      <section id="oop">
+        <h2>OOP examples you can point to</h2>
+        <ul>
+          <li><strong>Encapsulation.</strong> <a href="../game/actors/Weapon.hpp"><code>Weapon.hpp</code></a> keeps ammo and cooldown private. <code>attack()</code> and <code>refill()</code> enforce the rules before changing them.</li>
+          <li><strong>Inheritance.</strong> <a href="../game/actors/Character.hpp"><code>Character.hpp</code></a> supplies shared movement and damage behavior for <code>Player</code> and <code>Enemy</code>. The derived types add controls and enemy decisions.</li>
+          <li><strong>Abstraction.</strong> <a href="../game/world/CombatTarget.hpp"><code>CombatTarget.hpp</code></a> gives the resolver a team, bounds, an alive check and a damage method. <a href="../game/world/Combat.hpp"><code>CombatPort</code></a> gives weapons operations such as <code>strike()</code> and <code>launch()</code> without exposing the combat queues.</li>
+          <li><strong>Polymorphism.</strong> <a href="../game/actors/Weapon.cpp"><code>Weapon.cpp</code></a> calls virtual <code>perform()</code> through the equipped weapon. <a href="../game/actors/Enemies.cpp"><code>Enemies.cpp</code></a> does the same with each enemy’s <code>behave()</code>. The concrete object determines which override runs.</li>
+          <li><strong>Composition and ownership.</strong> The level owns its entities and systems, and the player owns its weapons. <code>std::unique_ptr</code> lets the code store derived objects safely behind base pointers and move ownership of the player into the next stage.</li>
+        </ul>
+        <p class="files">See the <a href="../index.html#oop">shared OOP examples</a> and <a href="OOP.md">class diagram</a> for the complete relationships.</p>
+      </section>
+
+      <section id="demo">
+        <h2>Rehearse a four-minute presentation</h2>
+        <ol>
+          <li><strong>First minute.</strong> Show the <code>enemy jar 622 559</code> row and explain how the factory creates that enemy. Return to the running game from Presenter 1’s handoff.</li>
+          <li><strong>Second minute.</strong> Move right to the Butter Knife. Select it with <kbd>2</kbd>, swing with <kbd>L</kbd> near the first jar, and explain how <code>perform()</code> queues a hitbox.</li>
+          <li><strong>Third minute.</strong> Collect the dropped pistachios. Point out the enemy defeat points and the additional points from collection. Press <kbd>W</kbd> under a nearby ledge to show how one-way platforms work.</li>
+          <li><strong>Final minute.</strong> Walk through <code>Level::update()</code> from controls to <code>LevelStatus</code>. Explain what changes at the final boss gate.</li>
+        </ol>
+        <blockquote>“The same update loop runs all five stages. The data changes the terrain and enemies, the weapon or enemy override supplies the specific behavior, and the level reports the outcome to the screen stack.”</blockquote>
+        <h3>Questions to practise</h3>
+        <details open><summary>Where does a successful attack actually change health?</summary><p>A melee weapon queues a hitbox. <code>Combat::resolve()</code> checks overlap, then <code>Combat::hit()</code> filters teams and calls the target’s <code>takeDamage()</code>. A projectile first checks its swept path for contact.</p></details>
+        <details open><summary>Why does a defeated enemy award points only once?</summary><p><code>Enemy::startDeath()</code> flips a flag and returns true only on the first call. The level awards defeat points and creates loot only when that call succeeds.</p></details>
+        <details open><summary>Does defeating King Pistachio immediately show victory?</summary><p>Defeating the boss unlocks the exit. The player must overlap that exit for the level to return <code>Cleared</code> and for the play screen to switch to victory.</p></details>
+        <details open><summary>What can the automated tests cover here?</summary><p>The <a href="../game/tests/core_tests.cpp">core tests</a> drive controls and simulation steps directly. They cover collisions, combat, checkpoints, one-time rewards, enemy patterns and progression through all five stages.</p></details>
+        <details open><summary>Where did the input and the visible HUD come from?</summary><p><code>Input::sample()</code> builds the controls. Qt calls <code>Game::paintEvent()</code>, and the play screen draws the HUD in screen coordinates. Review <a href="presenter-1.html#render">Presenter 1’s rendering trace</a>.</p></details>
+      </section>
+    </div>
+  </div>
+  <footer class="links"><a href="../index.html">Presentation overview</a><a href="presenter-1.html">Presenter 1 study guide</a><a href="OOP.md">OOP reference and class diagram</a></footer>
+</main>
+</body>
+</html>

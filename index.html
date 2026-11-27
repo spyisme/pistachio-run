@@ -42,6 +42,7 @@
     .oop-example h3 { margin-top: 0; }
     #oop { margin-bottom: 1rem; }
     .tag { color: var(--green); margin: 0 0 .35rem; font-weight: 700; font-size: .88rem; }
+    .study-link { display: inline-block; margin: .35rem 0; padding: .4rem .65rem; border-radius: .4rem; background: var(--soft); font-weight: 700; }
     .flow { display: flex; flex-wrap: wrap; list-style: none; gap: .55rem; padding: 0; margin: 1rem 0; }
     .flow li { padding: .25rem .65rem; border-radius: .4rem; background: var(--soft); font-weight: 650; }
     .flow li + li::before { content: "→ "; }
@@ -120,6 +121,7 @@
     <section class="card" id="presenter-1" aria-labelledby="presenter-1-title">
       <p class="tag">Presenter 1 · First 4 minutes</p>
       <h2 id="presenter-1-title">Qt, screens and rendering</h2>
+      <a class="study-link" href="docs/presenter-1.html">Open Presenter 1’s detailed study guide</a>
       <p><strong>Opening.</strong> “Our game is a Qt desktop widget. Qt gives us the window, input events, timer and tools to draw the world.”</p>
 
       <h3>Read and explain in this order</h3>
@@ -143,6 +145,7 @@
     <section class="card" id="presenter-2" aria-labelledby="presenter-2-title">
       <p class="tag">Presenter 2 · Next 4 minutes</p>
       <h2 id="presenter-2-title">Levels, actors and combat</h2>
+      <a class="study-link" href="docs/presenter-2.html">Open Presenter 2’s detailed study guide</a>
       <p><strong>Opening.</strong> “The level owns the active world. Each step moves its actors, resolves attacks and checks whether the stage has ended.”</p>
 
       <h3>Read and explain in this order</h3>
@@ -196,6 +199,7 @@
   <section class="card" id="rehearse" aria-labelledby="rehearse-title">
     <h2 id="rehearse-title">Rehearse together</h2>
     <p>Run the demo from stage 1. While one person controls the game, have the other point to the matching code. Then swap and explain the other person’s example in one minute.</p>
+    <p>Trace one jump together. Presenter 1 explains how <kbd>W</kbd> becomes <code>Controls::jump</code> at the next simulation step. Presenter 2 explains how the player turns that input into upward movement and how physics handles the landing. Presenter 1 then explains why the moving player and the stationary HUD appear in the same frame.</p>
     <h3>Keep one level row ready to show</h3>
     <pre><code>enemy jar 622 559</code></pre>
     <p><code>Level::readEntry()</code> reads the enemy ID and coordinates. <code>makeEnemy()</code> creates a <code>PistachioJar</code>. The level keeps it as an <code>Enemy</code> pointer, and the jar’s <code>behave()</code> supplies its movement decisions.</p>

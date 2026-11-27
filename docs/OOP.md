@@ -2,6 +2,8 @@
 
 Escape from Pistachio uses composition to organize the game and inheritance where objects share a meaningful contract. The simulation and state flow compile independently of the Qt game widget. The widget supplies input, audio and a concrete renderer.
 
+For the two-person walkthrough and demo plan, open the [presentation guide](../index.html).
+
 ## The four pillars
 
 | Pillar | Example in the code |
@@ -22,12 +24,12 @@ Escape from Pistachio uses composition to organize the game and inheritance wher
 | `Level` | Parse stage data and own the player, enemies, projectiles, pickups, crates and subsystems. Handle score, checkpoint recovery, one-time retirement and stage exits. |
 | `GameObject`, `Character`, `Player`, `Enemy` | Represent entities, shared character rules, player controls and inventory, and shared enemy movement and contact attacks. Each concrete dessert owns the timers and decisions that define its behavior. |
 | `Weapon`, `Fists`, `ButterKnife`, `LotusGun`, `NutellaBomb` | Gate attacks by ammo and cooldown. The concrete weapons decide what each attack emits. |
-| `Projectile`, `Pickup`, `BreakableCrate` | Sweep projectile contacts, share pickup motion and collection, and expose destroyable or key-locked containers. |
-| `LootTable` | Roll per-enemy nut counts and create bouncing pickups. Each concrete enemy configures a range and uses the same drop algorithm. |
-| `PhysicsSystem`, `CombatSystem`, `ParticleSystem` | Resolve swept platform collisions, filter opposing-team damage, and animate flashes, fragments and floating score. |
-| `Animation`, `Animator`, `SpriteRenderer`, `AssetManager` | Sample a frame timeline, track a character's active pose, draw with the frame's pivot and direction, and validate and cache Qt pixmaps. |
-| `Camera`, `ParallaxBackground`, `TileMap`, `HUD` | Follow the player and apply shake, scroll scene layers, own terrain and render tile artwork, and present progress and resources. |
-| `InputManager`, `ResourceManager`, `RenderSurface` | Translate Qt input, own artwork and optional media, and draw with `QPainter`. |
+| `Projectile`, `Pickup`, `Crate` | Sweep projectile contacts, share pickup motion and collection, and expose destroyable or key-locked containers. |
+| `Loot` | Roll per-enemy nut counts and create bouncing pickups. Each concrete enemy configures a range and uses the same drop algorithm. |
+| `Physics`, `Combat`, `Particles` | Resolve swept platform collisions, filter opposing-team damage, and animate flashes, fragments and floating score. |
+| `Animation`, `Animator`, `SpriteRenderer`, `Assets` | Sample a frame timeline, track a character's active pose, draw with the frame's pivot and direction, and validate and cache Qt pixmaps. |
+| `Camera`, `Background`, `TileMap`, `HUD` | Follow the player and apply shake, scroll scene layers, own terrain and render tile artwork, and present progress and resources. |
+| `Input`, `Resources`, `RenderSurface` | Translate Qt input, own artwork and optional media, and draw with `QPainter`. |
 
 ## Class diagram
 
@@ -81,9 +83,9 @@ classDiagram
     GameObject <|-- Character
     GameObject <|-- Projectile
     GameObject <|-- Pickup
-    GameObject <|-- BreakableCrate
+    GameObject <|-- Crate
     CombatTarget <|.. Character
-    CombatTarget <|.. BreakableCrate
+    CombatTarget <|.. Crate
     Character <|-- Player
     Character <|-- Enemy
     Enemy <|-- PistachioJar
@@ -111,57 +113,57 @@ classDiagram
     GameState <|-- PauseState
     GameState <|-- GameOverState
     GameState <|-- VictoryState
-    CombatPort <|.. CombatSystem
+    CombatPort <|.. Combat
     Canvas <|-- SceneCanvas
     SceneCanvas <|-- RenderSurface
     Game *-- StateStack
-    Game *-- ResourceManager
-    Game *-- InputManager
-    Game *-- RenderSurface
+    Game *-- Resources
+    Game *-- Input
+    Game ..> RenderSurface
     StateStack *-- GameState
     PlayState *-- Level
     Level *-- Player
     Level *-- Enemy
     Level *-- Projectile
     Level *-- Pickup
-    Level *-- BreakableCrate
-    Level *-- PhysicsSystem
-    Level *-- CombatSystem
+    Level *-- Crate
+    Level *-- Physics
+    Level *-- Combat
     Level *-- Camera
     Level *-- TileMap
-    Level *-- ParallaxBackground
+    Level *-- Background
     Player *-- Weapon
     Player *-- Animator
     Enemy *-- Animator
-    Enemy *-- LootTable
-    CombatSystem *-- ParticleSystem
-    CombatSystem ..> CombatTarget
-    LootTable ..> PistachioPickup
+    Enemy *-- Loot
+    Combat *-- Particles
+    Combat ..> CombatTarget
+    Loot ..> PistachioPickup
     Weapon ..> CombatPort
     Enemy ..> CombatPort
-    ResourceManager *-- AssetManager
-    AssetManager *-- Animation
+    Resources *-- Assets
+    Assets *-- Animation
     RenderSurface *-- SpriteRenderer
-    SpriteRenderer --> AssetManager
-    RenderSurface --> ResourceManager
+    SpriteRenderer --> Assets
+    RenderSurface --> Resources
     HUD ..> Level
 ```
 
 ## Ownership and lifetime
 
-`Game` declares its window and resources before its `RenderSurface`, so they outlive the renderer's borrowed references. `ResourceManager` owns the `AssetManager`, font and sound buffers. The asset manager caches textures by file and gives animation clips shared ownership of their texture. Sprites borrow a texture for the duration of a draw. Each sound is destroyed before its buffer.
+`Game::paintEvent()` creates a local `QPainter` and a `RenderSurface` that borrows it. The surface also borrows `Resources`, which owns `Assets`, fonts and sound effects. `Assets` caches textures by file and gives animation clips shared ownership of their texture. Sprites borrow a texture for the duration of a draw.
 
 `StateStack`, `Level` and `Player` own polymorphic objects using `std::unique_ptr`. Their base classes have virtual destructors, so deleting through a base pointer destroys the concrete object. When advancing to the next stage, the current `Level` transfers its player with unique ownership and the destination level places that player at its spawn. Pushing the pause state preserves ownership of the active `PlayState` and its level.
 
-During a simulation step, the level builds a list of borrowed `CombatTarget*` for characters and crates. The combat system queues projectile descriptions and hitboxes. After combat iteration, `Enemy::startDeath()` changes state once, so the level adds the enemy's defeat score and calls its `LootTable` exactly once. The enemy remains available for rendering until its death pose finishes. Drops are appended after pickup iteration and survive enemy removal.
+During a simulation step, the level builds a list of borrowed `CombatTarget*` for characters and crates. The combat system queues projectile descriptions and hitboxes. After combat iteration, `Enemy::startDeath()` changes state once, so the level adds the enemy's defeat score and calls its `Loot` exactly once. The enemy remains available for rendering until its death pose finishes. Drops are appended after pickup iteration and survive enemy removal.
 
 `Animator` keeps elapsed time for a pose. `Animation` maps that time to a frame, using the clip's FPS and loop setting. `SpriteRenderer` applies the bottom-center pivot and horizontal facing against cached texture rectangles. Collision bounds stay in world coordinates and remain independent of art size, sprite changes, and enemy death poses.
 
-`TileMap` stores solid terrain and one-way ledges separately. `PhysicsSystem` sweeps the ledges only on descent. Enemy constructors configure an ailment and its duration, and `Enemy::withAilment()` copies it into contact and projectile damage. `Player` owns the active effect timer. When the last life is lost, `Level` starts the camera's brief death shake and `PlayState` applies it to the entire view.
+`TileMap` stores solid terrain and one-way ledges separately. `Physics` sweeps the ledges only on descent. Enemy constructors configure an ailment and its duration, and `Enemy::withAilment()` copies it into contact and projectile damage. `Player` owns the active effect timer. When the last life is lost, `Level` starts the camera's brief death shake and `PlayState` applies it to the entire view.
 
 ## Walk through a frame
 
-1. `InputManager` translates Qt events into held movement and attack inputs, one-shot jump and weapon selection, and menu actions.
+1. `Input` translates Qt events into held movement and attack inputs, one-shot jump and weapon selection, and menu actions.
 2. `Game` drives `StateStack::update()` at a fixed step. When `PlayState` is active, it calls `Level::update()`.
 3. `Player` checks its selected `Weapon`. If it can fire, `Weapon::attack()` invokes the override. For example, `ButterKnife::perform()` submits a melee rectangle, while `NutellaBomb::perform()` submits a gravity-affected projectile with an explosion radius.
 4. On the same step, `Enemy::update()` invokes each concrete enemy's decision logic, then applies common movement and contact rules. Dubai Chocolate overrides `Character::mitigate()` to reduce incoming damage.
@@ -171,7 +173,7 @@ During a simulation step, the level builds a list of borrowed `CombatTarget*` fo
 
 ### Add an enemy
 
-Define a class derived from `Enemy` under `game/include/enemies/` and implement its constructor and `behave(UpdateContext&)` in `game/src/enemies/`. Pass the desired nut range to the base constructor as a `LootTable`. For a ranged enemy, implement a private attack timer, call `context.combat.launch(...)` when it expires, and call `showAttack()` to play the attack pose. Override `drawWarning()` for a telegraph. Register the new ID and factory in `makeEnemy()`, then place the enemy with `enemy macaron 860 556` in a file under `assets/levels/`. Register the atlas clips and provide a procedural fallback in the art module.
+Define a class derived from `Enemy` in `game/actors/Enemies.hpp` and implement its constructor and `behave(UpdateContext&)` in `game/actors/Enemies.cpp`. Pass the desired nut range to the base constructor as a `Loot`. For a ranged enemy, implement a private attack timer, call `context.combat.launch(...)` when it expires, and call `showAttack()` to play the attack pose. Override `drawWarning()` for a telegraph. Register the new ID and factory in `makeEnemy()`, then place the enemy with `enemy macaron 860 556` in a file under `assets/levels/`. Register the atlas clips and provide a procedural fallback in the art module.
 
 ### Add a weapon
 

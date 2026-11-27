@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escape from Pistachio | Two-person presentation guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf8ef;
+      --ink: #232c24;
+      --muted: #4c5a4d;
+      --line: #d8dfcb;
+      --green: #285834;
+      --soft: #eaf0dc;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.58 system-ui, sans-serif; }
+    main { width: min(100% - 2rem, 68rem); margin: 1.5rem auto 3rem; }
+    header {
+      display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.25rem;
+      padding: clamp(1.4rem, 5vw, 3.5rem); color: #fcfaef; background: #26382c; border-radius: 1.25rem;
+    }
+    header img { display: block; width: clamp(7rem, 19vw, 15rem); height: auto; }
+    header p { max-width: 40rem; color: #edf3dc; }
+    .context { margin: 0 0 .65rem; font-size: .85rem; font-weight: 700; letter-spacing: .065em; text-transform: uppercase; }
+    h1, h2, h3 { line-height: 1.14; text-wrap: balance; }
+    h1 { margin: 0; font: 700 clamp(2.5rem, 8vw, 5rem)/.95 Georgia, serif; letter-spacing: -.045em; }
+    h2 { margin: 0 0 .85rem; font: 700 clamp(1.65rem, 4vw, 2.35rem)/1.12 Georgia, serif; }
+    h3 { margin: 1.45rem 0 .45rem; font-size: 1.08rem; }
+    p { margin: .6rem 0; }
+    a { color: var(--green); text-underline-offset: .16em; }
+    a:hover { text-decoration-thickness: .13em; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: .22rem; }
+    nav ul { display: flex; flex-wrap: wrap; list-style: none; gap: .5rem; padding: 0; margin: 1rem 0; }
+    nav a { display: block; padding: .38rem .75rem; border: 1px solid var(--line); border-radius: 2rem; background: white; }
+    .card { padding: clamp(1rem, 3vw, 1.7rem); border: 1px solid var(--line); border-radius: 1rem; background: #fffef9; }
+    .speakers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .oop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .oop-example { padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; }
+    .oop-example h3 { margin-top: 0; }
+    #oop { margin-bottom: 1rem; }
+    .tag { color: var(--green); margin: 0 0 .35rem; font-weight: 700; font-size: .88rem; }
+    .flow { display: flex; flex-wrap: wrap; list-style: none; gap: .55rem; padding: 0; margin: 1rem 0; }
+    .flow li { padding: .25rem .65rem; border-radius: .4rem; background: var(--soft); font-weight: 650; }
+    .flow li + li::before { content: "→ "; }
+    ol, ul { margin: .5rem 0; padding-left: 1.35rem; }
+    li + li { margin-top: .28rem; }
+    .flow li + li, nav li + li { margin-top: 0; }
+    blockquote { margin: .65rem 0; padding: .6rem .85rem; background: var(--soft); border-inline-start: 3px solid var(--green); }
+    pre { overflow: auto; padding: .75rem; border-radius: .5rem; background: #27362c; color: #f4fae9; }
+    code, kbd { font: .94em/1.45 ui-monospace, Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    pre code { overflow-wrap: normal; }
+    kbd { padding: .07rem .25rem; border: 1px solid var(--line); border-radius: .25rem; background: white; }
+    details { border-top: 1px solid var(--line); padding: .65rem 0; }
+    summary { cursor: pointer; font-weight: 650; }
+    footer { color: var(--muted); margin: 1rem 0; }
+    @media (max-width: 49rem) { .speakers, .oop-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 32rem) { header { grid-template-columns: 1fr; } header img { display: none; } }
+    @media print {
+      body, header, .card { background: white; color: black; }
+      main { width: auto; margin: 0; }
+      header { padding: 0 0 .7rem; }
+      header p { color: black; }
+      header img, nav { display: none; }
+      .speakers { display: block; }
+      .card { border: 0; padding: 0; }
+      .speakers .card, #rehearse { break-before: page; }
+      h2, h3 { break-after: avoid; }
+      li, pre, blockquote, details, .oop-example { break-inside: avoid; }
+      pre { background: white; color: black; border: 1px solid #bbb; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="context">University OOP project · C++17 and Qt 6</p>
+      <h1>Escape from Pistachio</h1>
+      <p>A study guide and demo plan for two presenters. Each person leads one half and learns how it connects to the other.</p>
+    </div>
+    <img src="assets/processed/ui/logo.png" alt="" width="319" height="184">
+  </header>
+
+  <nav aria-label="Guide sections">
+    <ul>
+      <li><a href="#overview">Both study</a></li>
+      <li><a href="#levels">Five levels</a></li>
+      <li><a href="#presenter-1">Presenter 1</a></li>
+      <li><a href="#presenter-2">Presenter 2</a></li>
+      <li><a href="#oop">Four OOP principles</a></li>
+      <li><a href="#rehearse">Rehearsal and questions</a></li>
+    </ul>
+  </nav>
+
+  <section class="card" id="overview" aria-labelledby="overview-title">
+    <h2 id="overview-title">Both study the path from input to pixels</h2>
+    <p>Escape from Pistachio is a five-stage platformer. The player jumps across platforms, fights dessert enemies and collects upgrades on the way to King Pistachio.</p>
+    <ol class="flow" aria-label="Game update and rendering flow">
+      <li>Qt input</li><li>Game timer</li><li>Active screen</li><li>Level and actors</li><li>Qt painting</li>
+    </ol>
+    <p><strong>The handoff is <code>Level::update(controls, dt)</code>.</strong> <code>PlayState</code> passes in the controls and elapsed simulation time. The level updates the world and reports <code>Playing</code>, <code>Defeated</code> or <code>Cleared</code>. The screen uses that result to stay in play or change screens.</p>
+    <p><strong>Read the folders in pairs.</strong> Presenter 1 leads <code>game/window</code> and <code>game/graphics</code>. Presenter 2 leads <code>game/world</code>, <code>game/actors</code> and the level data. Read the other half’s walkthrough so either person can explain the full loop.</p>
+
+    <h3 id="levels">Five playable levels</h3>
+    <ol>
+      <li><a href="assets/levels/1.level">Pistachio Invasion</a> introduces ledges, the Butter Knife and Pistachio Jar enemies.</li>
+      <li><a href="assets/levels/2.level">Ashtota Alley</a> adds charging Croissants and the Nutella Bomb pickup.</li>
+      <li><a href="assets/levels/3.level">Frost Market</a> features Ice Cream enemies whose attacks slow the player.</li>
+      <li><a href="assets/levels/4.level">Chocolate Works</a> features armored Dubai Chocolate enemies.</li>
+      <li><a href="assets/levels/5.level">Royal Pistachio Palace</a> ends with King Pistachio. Defeat him to unlock the final exit.</li>
+    </ol>
+    <p>Each level has its own <code>.level</code> file in <code>assets/levels/</code>. Reaching an exit advances the campaign, and reaching the final exit shows the victory screen.</p>
+  </section>
+
+  <div class="speakers">
+    <section class="card" id="presenter-1" aria-labelledby="presenter-1-title">
+      <p class="tag">Presenter 1 · First 4 minutes</p>
+      <h2 id="presenter-1-title">Qt, screens and rendering</h2>
+      <p><strong>Opening.</strong> “Our game is a Qt desktop widget. Qt gives us the window, input events, timer and tools to draw the world.”</p>
+
+      <h3>Read and explain in this order</h3>
+      <ol>
+        <li><a href="game/window/main.cpp"><code>main.cpp</code></a> starts <code>QApplication</code>, creates the <code>Game</code> widget and enters Qt’s event loop.</li>
+        <li><a href="game/window/Input.cpp"><code>Input.cpp</code></a> turns Qt events into held controls such as movement, one-shot controls such as jump, and screen actions such as Escape.</li>
+        <li><a href="game/window/Game.cpp"><code>Game.cpp</code></a> measures time and runs the simulation in fixed <code>1/120</code>-second steps. Its <code>paintEvent()</code> creates a <code>RenderSurface</code> and asks the screen stack to draw.</li>
+        <li><a href="game/window/Screens.cpp"><code>Screens.cpp</code></a> groups menu, play, pause, game over and victory. Only the top screen updates. The stack draws from bottom to top, so gameplay stays visible beneath Pause.</li>
+        <li><a href="game/graphics/Resources.cpp"><code>Resources.cpp</code></a> supplies audio and adapts drawing to <code>QPainter</code>. <a href="game/graphics/Assets.cpp"><code>Assets.cpp</code></a> loads sprite artwork. <a href="game/graphics/Camera.cpp"><code>Camera.cpp</code></a> tracks the player and <a href="game/graphics/HUD.cpp"><code>HUD.cpp</code></a> draws lives, score and weapons.</li>
+      </ol>
+
+      <h3>Walk through one pause</h3>
+      <p>Escape becomes <code>Action::Cancel</code>. <code>PlayState</code> asks the stack to overlay <code>PauseState</code>. The stack applies that request after the callback finishes. A second Escape dismisses the overlay and resumes the existing level.</p>
+      <p><strong>OOP example.</strong> <code>GameState</code> is an abstraction for handling input, updating and rendering. <code>StateStack</code> calls those virtual methods through the same base type for every screen.</p>
+
+      <h3>Demo and handoff</h3>
+      <p>Start the game with <kbd>Enter</kbd>, move with <kbd>D</kbd>, then press <kbd>Esc</kbd> twice. Point out that the character resumes at the same spot.</p>
+      <blockquote>“We’ve seen how controls reach the play screen. Now let’s follow what the level does with them on one simulation step.”</blockquote>
+    </section>
+
+    <section class="card" id="presenter-2" aria-labelledby="presenter-2-title">
+      <p class="tag">Presenter 2 · Next 4 minutes</p>
+      <h2 id="presenter-2-title">Levels, actors and combat</h2>
+      <p><strong>Opening.</strong> “The level owns the active world. Each step moves its actors, resolves attacks and checks whether the stage has ended.”</p>
+
+      <h3>Read and explain in this order</h3>
+      <ol>
+        <li><a href="assets/levels/1.level"><code>1.level</code></a> describes the stage using rows for spawn, terrain, enemies and pickups. <a href="game/world/Level.cpp"><code>Level.cpp</code></a> reads those rows and runs actor updates, combat and rewards in order.</li>
+        <li><a href="game/actors/Player.cpp"><code>Player.cpp</code></a> applies controls, moves, attacks and chooses a pose. <a href="game/actors/Character.cpp"><code>Character.cpp</code></a> shares movement and damage rules with enemies. <a href="game/world/Physics.cpp"><code>Physics.cpp</code></a> resolves horizontal and vertical collisions separately.</li>
+        <li><a href="game/actors/Weapon.cpp"><code>Weapon.cpp</code></a> checks cooldown and ammo, then calls the equipped weapon’s <code>perform()</code>. Fists queue a melee hitbox. The Lotus Gun queues a projectile.</li>
+        <li><a href="game/actors/Enemies.cpp"><code>Enemies.cpp</code></a> shares common enemy movement and contact damage. Each dessert overrides <code>behave()</code>. <a href="game/world/Combat.cpp"><code>Combat.cpp</code></a> rejects friendly hits and applies damage.</li>
+        <li><a href="game/actors/Pickup.cpp"><code>Pickup.cpp</code></a> handles collection and item effects. <a href="game/world/Loot.cpp"><code>Loot.cpp</code></a> creates enemy drops. The level awards defeat points once, processes collections and removes spent objects.</li>
+      </ol>
+
+      <h3>Walk through one attack</h3>
+      <p>Pressing <kbd>L</kbd> reaches <code>Player::tryAttack()</code>. A punch queues a hitbox in combat. The level resolves it against valid targets. A defeated enemy awards points and drops pistachios, which the player can pick up.</p>
+      <p><strong>OOP example.</strong> <code>Player</code> and <code>Enemy</code> inherit from <code>Character</code>. The player owns weapons through <code>std::unique_ptr&lt;Weapon&gt;</code>. The base weapon encapsulates ammo and cooldown while its virtual <code>perform()</code> provides polymorphic attacks.</p>
+
+      <h3>Demo and close</h3>
+      <p>Continue right, collect the Butter Knife and select it with <kbd>2</kbd>. Attack the first jar with <kbd>L</kbd> and collect its pistachios. Show <kbd>W</kbd> passing through a ledge from below and landing on top.</p>
+      <blockquote>“The same simulation drives all five stages. After the level reports its result, the play screen advances the campaign or shows the ending.”</blockquote>
+    </section>
+  </div>
+
+  <section class="card" id="oop" aria-labelledby="oop-title">
+    <h2 id="oop-title">Where the four OOP principles are used</h2>
+    <div class="oop-grid">
+      <article class="oop-example" aria-labelledby="encapsulation">
+        <h3 id="encapsulation"><span aria-hidden="true">🔒</span> Encapsulation</h3>
+        <p><strong>How it works.</strong> <code>Weapon</code> keeps its ammo, capacity and cooldown timer private. <code>refill()</code> caps ammo at the weapon’s capacity. <code>attack()</code> checks cooldown and ammo, then starts a new cooldown and spends one round for a weapon with limited ammo.</p>
+        <p><strong>Files to show.</strong> <a href="game/actors/Weapon.hpp"><code>game/actors/Weapon.hpp</code></a> declares the private fields and public methods. <a href="game/actors/Weapon.cpp"><code>game/actors/Weapon.cpp</code></a> enforces the rules in <code>refill()</code> and <code>attack()</code>.</p>
+      </article>
+
+      <article class="oop-example" aria-labelledby="inheritance">
+        <h3 id="inheritance"><span aria-hidden="true">🧬</span> Inheritance</h3>
+        <p><strong>How it works.</strong> <code>Player</code> and <code>Enemy</code> both inherit from <code>Character</code>. Their updates call the shared <code>move()</code> method for gravity and collision. Each subclass adds its own decisions, such as jumping on input or chasing the player.</p>
+        <p><strong>Files to show.</strong> <a href="game/actors/Player.hpp"><code>game/actors/Player.hpp</code></a> and <a href="game/actors/Enemies.hpp"><code>game/actors/Enemies.hpp</code></a> declare the subclasses. <a href="game/actors/Character.cpp"><code>game/actors/Character.cpp</code></a> implements the shared movement.</p>
+      </article>
+
+      <article class="oop-example" aria-labelledby="abstraction">
+        <h3 id="abstraction"><span aria-hidden="true">🎭</span> Abstraction</h3>
+        <p><strong>How it works.</strong> <code>CombatTarget</code> defines what combat needs from a target, including its position bounds, team and ability to take damage. <code>Combat::hit()</code> accepts a <code>CombatTarget&amp;</code>, so the same hit logic can work with a character or a crate.</p>
+        <p><strong>Files to show.</strong> <a href="game/world/CombatTarget.hpp"><code>game/world/CombatTarget.hpp</code></a> defines the interface. <a href="game/world/Combat.cpp"><code>game/world/Combat.cpp</code></a> uses it. <a href="game/actors/Character.hpp"><code>game/actors/Character.hpp</code></a> and <a href="game/actors/Crate.hpp"><code>game/actors/Crate.hpp</code></a> implement the contract.</p>
+      </article>
+
+      <article class="oop-example" aria-labelledby="polymorphism">
+        <h3 id="polymorphism"><span aria-hidden="true">🔀</span> Polymorphism</h3>
+        <p><strong>How it works.</strong> <code>Player::tryAttack()</code> calls <code>Weapon::attack()</code> on the equipped weapon. After the shared checks, <code>attack()</code> calls the virtual <code>perform()</code>. C++ chooses the implementation at runtime. <code>Fists</code> queues a melee hitbox, while <code>LotusGun</code> queues a projectile.</p>
+        <p><strong>Files to show.</strong> <a href="game/actors/Player.cpp"><code>game/actors/Player.cpp</code></a> makes the call. <a href="game/actors/Weapon.hpp"><code>game/actors/Weapon.hpp</code></a> declares the virtual method, and <a href="game/actors/Weapon.cpp"><code>game/actors/Weapon.cpp</code></a> shows the two implementations.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="card" id="rehearse" aria-labelledby="rehearse-title">
+    <h2 id="rehearse-title">Rehearse together</h2>
+    <p>Run the demo from stage 1. While one person controls the game, have the other point to the matching code. Then swap and explain the other person’s example in one minute.</p>
+    <h3>Keep one level row ready to show</h3>
+    <pre><code>enemy jar 622 559</code></pre>
+    <p><code>Level::readEntry()</code> reads the enemy ID and coordinates. <code>makeEnemy()</code> creates a <code>PistachioJar</code>. The level keeps it as an <code>Enemy</code> pointer, and the jar’s <code>behave()</code> supplies its movement decisions.</p>
+
+    <h3>Questions either presenter can answer</h3>
+    <details open>
+      <summary>Why use a fixed simulation step?</summary>
+      <p>Movement, collision and cooldowns advance in consistent increments even when Qt timer callbacks arrive unevenly. Painting runs through Qt’s paint event.</p>
+    </details>
+    <details open>
+      <summary>How can the game pause without losing progress?</summary>
+      <p>Pause adds an overlay above the existing play screen. The stack updates the overlay and still draws the level below it. Dismissing Pause exposes the same play screen again.</p>
+    </details>
+    <details open>
+      <summary>How would you add a new enemy?</summary>
+      <p>Derive from <code>Enemy</code>, implement <code>behave()</code>, register the ID in <code>makeEnemy()</code> and place it in a level file. The existing level loop calls the new behavior through <code>Enemy</code>.</p>
+    </details>
+    <details open>
+      <summary>How do you test the game without opening the Qt window?</summary>
+      <p>The existing <a href="game/tests/core_tests.cpp">core tests</a> drive the level and screen stack directly. They exercise damage, collision, checkpoints, state changes and the campaign. See the <a href="README.md#tests-and-artwork">test commands</a> to run them.</p>
+    </details>
+  </section>
+
+  <footer><a href="docs/OOP.md">OOP reference and class diagram</a> · <a href="README.md">Build instructions and controls</a></footer>
+</main>
+</body>
+</html>

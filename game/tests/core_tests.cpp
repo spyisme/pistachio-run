@@ -1,9 +1,9 @@
-#include "core/Level.hpp"
-#include "core/UpdateContext.hpp"
-#include "enemies/Desserts.hpp"
-#include "entities/Pickups.hpp"
-#include "states/StateStack.hpp"
-#include "ui/Canvas.hpp"
+#include "world/Level.hpp"
+#include "world/UpdateContext.hpp"
+#include "actors/Enemies.hpp"
+#include "actors/Pickup.hpp"
+#include "window/Screens.hpp"
+#include "graphics/Canvas.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -41,9 +41,9 @@ struct AuditCanvas final : SceneCanvas {
 };
 struct Fixture {
     Player player{{420, 556}};
-    const PhysicsSystem physics;
+    const Physics physics;
     const std::vector<Rect> ground{{0, 618, 1700, 110}};
-    CombatSystem combat;
+    Combat combat;
     UpdateContext ctx{dt, physics, ground, combat, player};
 };
 void damageRules() {
@@ -65,7 +65,7 @@ void damageRules() {
     check(!jar.alive(), "Health pickups must not revive defeated characters");
 }
 void weaponsAndTeams() {
-    CombatSystem combat;
+    Combat combat;
     const AttackContext attack{{36, 30}, 1, combat};
     Player player({40, 0});
     PistachioJar jar({60, 0});
@@ -92,7 +92,7 @@ void weaponsAndTeams() {
           "Gun and bomb must produce distinct projectiles");
 }
 void collisions() {
-    PhysicsSystem physics;
+    Physics physics;
     const std::vector<Rect> solids{{0, 100, 500, 30}, {160, 0, 20, 100}, {15, 32, 35, 10}};
     const auto landing = physics.move({65, 0, 20, 20}, {0, 1800}, .1f, solids);
     check(landing.grounded && landing.position.y == 80 && landing.velocity.y == 0, "Vertical sweep must land on a floor");
@@ -223,11 +223,11 @@ void animationAndRewards(const std::filesystem::path& fixtures) {
     pickup("star", 100, 100);
     pickup("key", 1);
     check(f.player.pistachios() == 2 && f.player.keys() == 1, "Nuts and keys must be counted exactly once");
-    BreakableCrate locked(f.player.position(), "star", 100, true);
+    Crate locked(f.player.position(), "star", 100, true);
     check(!locked.takeDamage({100, {}, 0}), "Locked crates require a key");
     locked.update(f.ctx);
     check(!locked.alive() && f.player.keys() == 0, "A key must open a nearby crate and be consumed");
-    BreakableCrate ordinary(f.player.position(), "golden", 0, false);
+    Crate ordinary(f.player.position(), "golden", 0, false);
     f.combat.hit(Team::Player, ordinary, {32, {}, 0}, {255, 180, 90});
     check(!ordinary.alive(), "Crates must accept weapon damage through CombatTarget");
 

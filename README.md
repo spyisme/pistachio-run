@@ -2,7 +2,7 @@
 
 Fight through five dessert-themed stages and defeat King Pistachio. This university OOP project uses C++17, Qt 6 and CMake.
 
-[Presentation notes](docs/presentation.html) · [Class diagram and OOP guide](docs/OOP.md)
+[Two-person presentation and study guide](index.html) · [Class diagram and OOP guide](docs/OOP.md)
 
 ## Windows
 
@@ -66,7 +66,11 @@ Collect nuts for points and use keys to open marked crates. Weapons have separat
 
 | Location | Contents |
 | --- | --- |
-| `game/` | C++ headers, sources and headless tests |
+| `game/window/` | Qt entry point, input and screen transitions |
+| `game/actors/` | Player, enemies, weapons, projectiles, pickups and crates |
+| `game/world/` | Level loading and updates, terrain, collisions, combat and loot |
+| `game/graphics/` | Rendering, camera, animation, HUD and media |
+| `game/tests/` | Headless tests and fixture data |
 | `assets/` | Artwork, levels, original art archive and atlas processor |
 | `.local/` | Ignored build output |
 | `docs/` | Presentation notes and detailed OOP guide |

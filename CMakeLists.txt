@@ -18,29 +18,26 @@ function(pistachio_warnings target)
 endfunction()
 
 add_library(pistachio_core STATIC
-    game/src/core/Level.cpp
-    game/src/entities/Character.cpp
-    game/src/entities/Player.cpp
-    game/src/entities/Projectile.cpp
-    game/src/entities/Pickup.cpp
-    game/src/entities/Pickups.cpp
-    game/src/entities/BreakableCrate.cpp
-    game/src/enemies/Enemy.cpp
-    game/src/enemies/Desserts.cpp
-    game/src/weapons/Weapon.cpp
-    game/src/states/StateStack.cpp
-    game/src/states/States.cpp
-    game/src/systems/PhysicsSystem.cpp
-    game/src/systems/CombatSystem.cpp
-    game/src/systems/LootTable.cpp
-    game/src/systems/ParticleSystem.cpp
-    game/src/systems/Camera.cpp
-    game/src/ui/Art.cpp
-    game/src/ui/Animation.cpp
-    game/src/ui/ParallaxBackground.cpp
-    game/src/ui/TileMap.cpp
-    game/src/ui/HUD.cpp)
-target_include_directories(pistachio_core PUBLIC game/include)
+    game/window/Screens.cpp
+    game/actors/Character.cpp
+    game/actors/Crate.cpp
+    game/actors/Enemies.cpp
+    game/actors/Pickup.cpp
+    game/actors/Player.cpp
+    game/actors/Projectile.cpp
+    game/actors/Weapon.cpp
+    game/graphics/Animation.cpp
+    game/graphics/Art.cpp
+    game/graphics/Background.cpp
+    game/graphics/Camera.cpp
+    game/graphics/HUD.cpp
+    game/graphics/Particles.cpp
+    game/world/Combat.cpp
+    game/world/Level.cpp
+    game/world/Loot.cpp
+    game/world/Physics.cpp
+    game/world/TileMap.cpp)
+target_include_directories(pistachio_core PUBLIC game)
 target_compile_features(pistachio_core PUBLIC cxx_std_17)
 set_target_properties(pistachio_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 pistachio_warnings(pistachio_core)
@@ -48,11 +45,13 @@ pistachio_warnings(pistachio_core)
 if(PISTACHIO_BUILD_GAME)
     find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Multimedia)
     add_library(pistachio_game STATIC
-        game/src/core/Game.cpp
-        game/src/systems/InputManager.cpp game/src/systems/ResourceManager.cpp
-        game/src/systems/AssetManager.cpp game/src/ui/SpriteRenderer.cpp)
+        game/window/Game.cpp
+        game/window/Input.cpp
+        game/graphics/Assets.cpp
+        game/graphics/Resources.cpp
+        game/graphics/SpriteRenderer.cpp)
     add_library(Pistachio::Game ALIAS pistachio_game)
-    target_include_directories(pistachio_game PUBLIC game/qt/include)
+    target_include_directories(pistachio_game PUBLIC game/window/include)
     target_compile_features(pistachio_game PUBLIC cxx_std_17)
     target_link_libraries(pistachio_game PUBLIC Qt6::Widgets PRIVATE pistachio_core Qt6::Multimedia)
     set_target_properties(pistachio_game PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -60,7 +59,7 @@ if(PISTACHIO_BUILD_GAME)
 endif()
 
 if(PISTACHIO_BUILD_GAME AND PISTACHIO_BUILD_STANDALONE)
-    add_executable(escape_from_pistachio game/src/main.cpp)
+    add_executable(escape_from_pistachio game/window/main.cpp)
     target_link_libraries(escape_from_pistachio PRIVATE Pistachio::Game)
     pistachio_warnings(escape_from_pistachio)
     if(WIN32 AND TARGET Qt6::windeployqt AND NOT CMAKE_CROSSCOMPILING)

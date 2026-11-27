@@ -1,7 +1,5 @@
 #include "ui/SpriteRenderer.hpp"
 #include "systems/AssetManager.hpp"
-#include <SFML/Graphics/RenderTarget.hpp>
-#include <SFML/Graphics/Sprite.hpp>
 #include <cmath>
 
 namespace pistachio {
@@ -16,20 +14,17 @@ const AssetManager::Clip* findClip(const AssetManager& assets, std::string_view 
     return assets.find(id);
 }
 }
-bool SpriteRenderer::has(std::string_view id, std::string_view pose) const {
-    return findClip(assets_, id, pose) != nullptr;
-}
-bool SpriteRenderer::draw(sf::RenderTarget& target, std::string_view id, std::string_view pose,
+bool SpriteRenderer::draw(QPainter& painter, std::string_view id, std::string_view pose,
                           Rect area, float seconds, bool flip, bool flash) const {
     const auto* clip = findClip(assets_, id, pose);
     if (!clip || area.w <= 0 || area.h <= 0) return false;
     const auto& frame = clip->animation.frame(seconds);
-    sf::Sprite sprite(*clip->texture, sf::IntRect({frame.x, frame.y}, {frame.w, frame.h}));
-    sprite.setOrigin({frame.pivot.x, frame.pivot.y});
-    sprite.setPosition({std::round(area.center().x), std::round(area.bottom())});
-    sprite.setScale({area.w / frame.w * (flip ? -1.f : 1.f), area.h / frame.h});
-    if (flash) sprite.setColor(sf::Color(255, 164, 144));
-    target.draw(sprite);
+    painter.save();
+    painter.translate(std::round(area.center().x), std::round(area.bottom()));
+    painter.scale(flip ? -area.w / frame.w : area.w / frame.w, area.h / frame.h);
+    painter.drawPixmap(QRectF(-frame.pivot.x, -frame.pivot.y, frame.w, frame.h),
+                       clip->texture->pixels(flash), QRectF(frame.x, frame.y, frame.w, frame.h));
+    painter.restore();
     return true;
 }
 }

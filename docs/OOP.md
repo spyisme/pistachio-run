@@ -1,6 +1,6 @@
 # Object-oriented design
 
-Escape from Pistachio uses composition to organize the game and inheritance where objects share a meaningful contract. The simulation and state flow compile independently of the SFML window. The desktop executable supplies input, audio and a concrete renderer.
+Escape from Pistachio uses composition to organize the game and inheritance where objects share a meaningful contract. The simulation and state flow compile independently of the Qt game widget. The widget supplies input, audio and a concrete renderer.
 
 ## The four pillars
 
@@ -16,7 +16,7 @@ Escape from Pistachio uses composition to organize the game and inheritance wher
 
 | Class | Responsibility |
 | --- | --- |
-| `Game` | Own the SFML window, resources, input and state stack. Poll events and run fixed 120 Hz simulation steps with clamped wall-clock time. |
+| `Game` | Provide a Qt widget, own resources and state, handle Qt events, and run fixed 120 Hz simulation steps with clamped wall-clock time. |
 | `StateStack` | Own game states. Apply requested transitions after callbacks complete. Render paused gameplay under the overlay while updating only the top state. |
 | `MenuState`, `PlayState`, `PauseState`, `GameOverState`, `VictoryState` | Own screen-specific interaction. `PlayState` owns the active stage. The other states handle their own menus and transitions. |
 | `Level` | Parse stage data and own the player, enemies, projectiles, pickups, crates and subsystems. Handle score, checkpoint recovery, one-time retirement and stage exits. |
@@ -25,9 +25,9 @@ Escape from Pistachio uses composition to organize the game and inheritance wher
 | `Projectile`, `Pickup`, `BreakableCrate` | Sweep projectile contacts, share pickup motion and collection, and expose destroyable or key-locked containers. |
 | `LootTable` | Roll per-enemy nut counts and create bouncing pickups. Each concrete enemy configures a range and uses the same drop algorithm. |
 | `PhysicsSystem`, `CombatSystem`, `ParticleSystem` | Resolve swept platform collisions, filter opposing-team damage, and animate flashes, fragments and floating score. |
-| `Animation`, `Animator`, `SpriteRenderer`, `AssetManager` | Sample a frame timeline, track a character's active pose, draw with the frame's pivot and direction, and validate and cache SFML textures. |
+| `Animation`, `Animator`, `SpriteRenderer`, `AssetManager` | Sample a frame timeline, track a character's active pose, draw with the frame's pivot and direction, and validate and cache Qt pixmaps. |
 | `Camera`, `ParallaxBackground`, `TileMap`, `HUD` | Follow the player and apply shake, scroll scene layers, own terrain and render tile artwork, and present progress and resources. |
-| `InputManager`, `ResourceManager`, `RenderSurface` | Translate SFML input, own artwork and optional media, and draw through SFML. |
+| `InputManager`, `ResourceManager`, `RenderSurface` | Translate Qt input, own artwork and optional media, and draw with `QPainter`. |
 
 ## Class diagram
 
@@ -161,7 +161,7 @@ During a simulation step, the level builds a list of borrowed `CombatTarget*` fo
 
 ## Walk through a frame
 
-1. `InputManager` translates SFML events into held movement and attack inputs, one-shot jump and weapon selection, and menu actions.
+1. `InputManager` translates Qt events into held movement and attack inputs, one-shot jump and weapon selection, and menu actions.
 2. `Game` drives `StateStack::update()` at a fixed step. When `PlayState` is active, it calls `Level::update()`.
 3. `Player` checks its selected `Weapon`. If it can fire, `Weapon::attack()` invokes the override. For example, `ButterKnife::perform()` submits a melee rectangle, while `NutellaBomb::perform()` submits a gravity-affected projectile with an explosion radius.
 4. On the same step, `Enemy::update()` invokes each concrete enemy's decision logic, then applies common movement and contact rules. Dubai Chocolate overrides `Character::mitigate()` to reduce incoming damage.
@@ -181,4 +181,4 @@ Derive from `Weapon`, pass its cooldown, attack pose and optional ammo capacity 
 
 Derive from `Pickup` and implement `apply(Player&)`. Supply the visual asset ID, fallback color and amount in the constructor. Register the factory under `makePickup()`. The same record format works for visible pickups and crate contents, such as `crate star 630 452 100` or `locked_crate golden 3280 424 0`.
 
-The concrete classes own changing behavior. The level and factories own the wiring. That division illustrates single responsibility and the open/closed principle. Depending on the smaller `CombatPort` and `Canvas` contracts also lets the same gameplay work with an SFML desktop renderer or a headless test recorder.
+The concrete classes own changing behavior. The level and factories own the wiring. That division illustrates single responsibility and the open/closed principle. Depending on the smaller `CombatPort` and `Canvas` contracts also lets the same gameplay work with the Qt renderer or a headless test recorder.

@@ -31,7 +31,7 @@
 <main>
   <header>
     <h1>Escape from Pistachio</h1>
-    <p>University OOP project · Five-stage action platformer · C++17, SFML 3 and CMake</p>
+    <p>University OOP project · Five-stage action platformer · C++17, Qt 6 and CMake</p>
   </header>
 
   <section aria-labelledby="architecture">
@@ -41,7 +41,7 @@
       <span class="node">StateStack</span><span aria-hidden="true">→</span>
       <span class="node">PlayState</span><span aria-hidden="true">→</span><span class="node">Level</span>
     </div>
-    <p><code>Game</code> owns the SFML window and runs the simulation at 120 steps per second.
+    <p><code>Game</code> is a Qt widget and runs the simulation at 120 steps per second.
       <code>StateStack</code> handles menus and pause. <code>Level</code> owns the player, enemies and pickups
       and coordinates collision, combat, scoring and checkpoints. Rendering reads their state through
       <code>Canvas</code>, while <code>AssetManager</code> caches textures.</p>

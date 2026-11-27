@@ -1,13 +1,61 @@
 #include "systems/ResourceManager.hpp"
+#include <QDataStream>
+#include <QFile>
+#include <QFileInfo>
+#include <QGlyphRun>
+#include <QSoundEffect>
+#include <QUrl>
 #include <cmath>
 
 namespace pistachio {
 namespace {
-sf::Color sfColor(Color color) { return {color.r, color.g, color.b, color.a}; }
-sf::Vector2f sfPoint(Vec p) { return {p.x, p.y}; }
-bool available(const std::filesystem::path& file) {
-    std::error_code error;
-    return std::filesystem::is_regular_file(file, error);
+QColor qtColor(Color color) { return {color.r, color.g, color.b, color.a}; }
+QPointF qtPoint(Vec point) { return {point.x, point.y}; }
+
+QRectF viewport(QSize size) {
+    const auto scale = std::min(size.width() / static_cast<qreal>(viewWidth),
+                                size.height() / static_cast<qreal>(viewHeight));
+    const auto width = viewWidth * scale;
+    const auto height = viewHeight * scale;
+    return {std::round((size.width() - width) / 2), std::round((size.height() - height) / 2),
+            std::round(width), std::round(height)};
+}
+
+QUrl fallbackSound(const QTemporaryDir& directory, std::size_t i, float pitch) {
+    if (!directory.isValid()) return {};
+    QFile file(directory.filePath(QString::number(i) + QStringLiteral(".wav")));
+    if (!file.open(QIODevice::WriteOnly)) return {};
+
+    constexpr quint32 sampleRate = 22050;
+    const auto cue = static_cast<Cue>(i);
+    const bool defeat = cue == Cue::Defeat;
+    const bool fall = cue == Cue::Fall;
+    const bool freeze = cue == Cue::Freeze;
+    const quint32 count = defeat || freeze || fall ? 6600u : i >= 3 ? 3600u : 2000u;
+    const quint32 bytes = count * sizeof(qint16);
+    QDataStream wav(&file);
+    wav.setByteOrder(QDataStream::LittleEndian);
+    wav.writeRawData("RIFF", 4);
+    wav << quint32(36 + bytes);
+    wav.writeRawData("WAVEfmt ", 8);
+    wav << quint32(16) << quint16(1) << quint16(1) << sampleRate
+        << quint32(sampleRate * 2) << quint16(2) << quint16(16);
+    wav.writeRawData("data", 4);
+    wav << bytes;
+
+    for (quint32 s = 0; s < count; ++s) {
+        const auto t = static_cast<float>(s) / sampleRate;
+        const auto decay = 1.f - static_cast<float>(s) / count;
+        const auto glide = fall ? -2.6f : defeat ? -1.4f : i >= 3 ? 2.f : -2.f;
+        const auto phase = 6.2831853f * t * pitch * (1.f + glide * t);
+        const auto overtone = freeze ? std::sin(phase * 1.73f) * .31f :
+                                      defeat ? std::sin(phase * 1.5f) * .32f : 0.f;
+        const auto wave = std::sin(phase) + overtone;
+        wav << static_cast<qint16>(8000 * decay * decay * wave);
+    }
+    if (wav.status() != QDataStream::Ok || !file.flush()) return {};
+    file.close();
+    return QUrl::fromLocalFile(file.fileName());
 }
 using Glyph = std::array<unsigned char, 7>;
 constexpr std::array<Glyph, 26> letters{{
@@ -46,125 +94,131 @@ Glyph glyph(char letter) {
     }
 }
 }
+
+ResourceManager::ResourceManager() = default;
+ResourceManager::~ResourceManager() = default;
+
 void ResourceManager::load(const std::filesystem::path& assets) {
     artwork_.load(assets);
-    const auto fontPath = assets / "fonts" / "ui.ttf";
-    if (available(fontPath)) {
-        auto font = std::make_unique<sf::Font>();
-        if (font->openFromFile(fontPath)) font_ = std::move(font);
-    }
+    const QFileInfo fontFile(assets / "fonts" / "ui.ttf");
+    if (fontFile.isFile()) font_.loadFromFile(fontFile.filePath(), 16, QFont::PreferFullHinting);
+
     static constexpr std::array names{"jump", "attack", "hit", "pickup", "checkpoint", "clear", "explosion",
                                      "defeat", "fall", "sticky", "dazed", "singed", "unsteady", "freeze", "jammed", "heavy"};
     static constexpr std::array pitches{380.f, 220.f, 115.f, 630.f, 530.f, 750.f, 64.f,
                                         415.f, 185.f, 295.f, 440.f, 247.f, 147.f, 960.f, 123.f, 90.f};
     static_assert(names.size() == cueCount && pitches.size() == cueCount);
     for (std::size_t i = 0; i < names.size(); ++i) {
-        auto buffer = std::make_unique<sf::SoundBuffer>();
-        const auto path = assets / "audio" / (std::string(names[i]) + ".wav");
-        bool loaded = available(path) && buffer->loadFromFile(path);
-        if (!loaded) {
-            constexpr unsigned sampleRate = 22050;
-            const auto cue = static_cast<Cue>(i);
-            const bool defeat = cue == Cue::Defeat;
-            const bool fall = cue == Cue::Fall;
-            const bool freeze = cue == Cue::Freeze;
-            std::vector<std::int16_t> samples(defeat || freeze || fall ? 6600u : i >= 3 ? 3600u : 2000u);
-            for (std::size_t s = 0; s < samples.size(); ++s) {
-                const auto t = static_cast<float>(s) / sampleRate;
-                const auto decay = 1.f - static_cast<float>(s) / samples.size();
-                const auto glide = fall ? -2.6f : defeat ? -1.4f : i >= 3 ? 2.f : -2.f;
-                const auto phase = 6.2831853f * t * pitches[i] * (1.f + glide * t);
-                const auto overtone = freeze ? std::sin(phase * 1.73f) * .31f :
-                                              defeat ? std::sin(phase * 1.5f) * .32f : 0.f;
-                const auto wave = std::sin(phase) + overtone;
-                samples[s] = static_cast<std::int16_t>(8000 * decay * decay * wave);
-            }
-            loaded = buffer->loadFromSamples(samples.data(), samples.size(), 1, sampleRate, {sf::SoundChannel::Mono});
+        const QFileInfo file(assets / "audio" / (std::string(names[i]) + ".wav"));
+        auto sound = std::make_unique<QSoundEffect>();
+        sound->setVolume(.32f);
+        if (file.isFile()) {
+            const auto source = QUrl::fromLocalFile(file.absoluteFilePath());
+            QObject::connect(sound.get(), &QSoundEffect::statusChanged, sound.get(),
+                [this, effect = sound.get(), source, i] {
+                    if (effect->status() == QSoundEffect::Error && effect->source() == source)
+                        effect->setSource(fallbackSound(fallbackAudio_, i, pitches[i]));
+                }, Qt::QueuedConnection);
+            sound->setSource(source);
+        } else {
+            sound->setSource(fallbackSound(fallbackAudio_, i, pitches[i]));
         }
-        if (loaded) {
-            sounds_[i] = std::make_unique<sf::Sound>(*buffer);
-            sounds_[i]->setVolume(32.f);
-            buffers_[i] = std::move(buffer);
-        }
+        sounds_[i] = std::move(sound);
     }
 }
+
 void ResourceManager::play(Cue cue) {
     const auto& sound = sounds_.at(static_cast<std::size_t>(cue));
-    if (sound) sound->play();
+    if (sound && sound->status() != QSoundEffect::Error && !sound->source().isEmpty()) {
+        if (sound->isPlaying()) sound->stop();
+        sound->play();
+    }
 }
-RenderSurface::RenderSurface(sf::RenderWindow& window, const ResourceManager& resources)
-    : window_(window), resources_(resources), sprites_(resources.artwork()), screen_(sf::FloatRect({0, 0}, {viewWidth, viewHeight})) {
-    vertices_.reserve(20000);
-    resize(window.getSize());
+
+const QRawFont& ResourceManager::font(unsigned size) const {
+    if (!font_.isValid() || size == 0) return font_;
+    const auto [font, inserted] = fontSizes_.try_emplace(size, font_);
+    if (inserted) font->second.setPixelSize(size);
+    return font->second;
 }
-void RenderSurface::resize(sf::Vector2u size) {
-    if (size.x == 0 || size.y == 0) return;
-    const auto ratio = static_cast<float>(size.x) / size.y;
-    const auto logicalRatio = viewWidth / viewHeight;
-    const auto width = std::min(1.f, logicalRatio / ratio);
-    const auto height = std::min(1.f, ratio / logicalRatio);
-    screen_.setViewport(sf::FloatRect({(1.f - width) / 2, (1.f - height) / 2}, {width, height}));
+
+RenderSurface::RenderSurface(QPainter& painter, QSize size, const ResourceManager& resources)
+    : painter_(painter), resources_(resources), sprites_(resources.artwork()), viewport_(viewport(size)) {
+    painter_.setClipRect(viewport_, Qt::IntersectClip);
+    painter_.setPen(Qt::NoPen);
+    painter_.setRenderHint(QPainter::Antialiasing, false);
+    painter_.setRenderHint(QPainter::SmoothPixmapTransform, false);
     screen();
 }
-void RenderSurface::screen() {
-    flush();
-    auto view = screen_;
-    view.setCenter({viewWidth / 2 - shake_.x, viewHeight / 2 - shake_.y});
-    window_.setView(view);
-}
+
+void RenderSurface::screen() { world(0); }
+
 void RenderSurface::world(float left) {
-    flush();
-    auto view = screen_;
-    view.setCenter({left + viewWidth / 2 - shake_.x, viewHeight / 2 - shake_.y});
-    window_.setView(view);
+    QTransform transform;
+    transform.translate(viewport_.x(), viewport_.y());
+    transform.scale(viewport_.width() / viewWidth, viewport_.height() / viewHeight);
+    transform.translate(shake_.x - left, shake_.y);
+    painter_.setWorldTransform(transform);
 }
-Vec RenderSurface::logical(sf::Vector2i pixel) const {
-    const auto point = window_.mapPixelToCoords(pixel, screen_);
-    return {point.x, point.y};
+
+Vec RenderSurface::logical(QSize size, QPointF pixel) {
+    const auto area = viewport(size);
+    if (area.isEmpty()) return {};
+    return {static_cast<float>((pixel.x() - area.x()) * viewWidth / area.width()),
+            static_cast<float>((pixel.y() - area.y()) * viewHeight / area.height())};
 }
-void RenderSurface::flush() {
-    if (vertices_.empty()) return;
-    window_.draw(vertices_.data(), vertices_.size(), sf::PrimitiveType::Triangles);
-    vertices_.clear();
-}
-void RenderSurface::triangle(Vec a, Vec b, Vec c, Color color) {
-    const auto rgb = sfColor(color);
-    vertices_.push_back({sfPoint(a), rgb, {}});
-    vertices_.push_back({sfPoint(b), rgb, {}});
-    vertices_.push_back({sfPoint(c), rgb, {}});
-}
+
 void RenderSurface::box(Rect area, Color color) {
     if (area.w <= 0 || area.h <= 0) return;
-    const Vec a{area.x, area.y}, b{area.right(), area.y};
-    const Vec c{area.right(), area.bottom()}, d{area.x, area.bottom()};
-    triangle(a, b, c, color);
-    triangle(a, c, d, color);
+    painter_.fillRect(QRectF(area.x, area.y, area.w, area.h), qtColor(color));
 }
+
 void RenderSurface::disc(Vec center, float radius, Color color) {
     constexpr int sides = 20;
-    auto previous = center + Vec{radius, 0};
-    for (int i = 1; i <= sides; ++i) {
+    std::array<QPointF, sides> points;
+    for (int i = 0; i < sides; ++i) {
         const auto angle = i * (6.2831853f / sides);
-        const auto next = center + Vec{std::cos(angle) * radius, std::sin(angle) * radius};
-        triangle(center, previous, next, color);
-        previous = next;
+        points[i] = qtPoint(center + Vec{std::cos(angle) * radius, std::sin(angle) * radius});
     }
+    painter_.setBrush(qtColor(color));
+    painter_.drawConvexPolygon(points.data(), sides);
 }
+
 void RenderSurface::polygon(std::initializer_list<Vec> points, Color color) {
     if (points.size() < 3) return;
+    painter_.setBrush(qtColor(color));
     const auto first = points.begin();
-    for (auto point = first + 1; point + 1 != points.end(); ++point)
-        triangle(*first, *point, *(point + 1), color);
-}
-void RenderSurface::text(Vec position, std::string_view words, unsigned size, Color color) {
-    if (const auto* font = resources_.font()) {
-        flush();
-        sf::Text text(*font, std::string(words), size);
-        text.setPosition(sfPoint(position));
-        text.setFillColor(sfColor(color));
-        window_.draw(text);
-        return;
+    for (auto point = first + 1; point + 1 != points.end(); ++point) {
+        const QPointF triangle[]{qtPoint(*first), qtPoint(*point), qtPoint(*(point + 1))};
+        painter_.drawConvexPolygon(triangle, 3);
     }
+}
+
+void RenderSurface::text(Vec position, std::string_view words, unsigned size, Color color) {
+    const auto& font = resources_.font(size);
+    if (font.isValid() && size > 0 && !words.empty()) {
+        const auto indexes = font.glyphIndexesForString(QString::fromLatin1(words.data(), words.size()));
+        const auto advances = font.advancesForGlyphIndexes(indexes, QRawFont::KernedAdvances);
+        if (indexes.size() == advances.size()) {
+            QList<QPointF> positions;
+            positions.reserve(advances.size());
+            QPointF offset;
+            for (const auto& advance : advances) {
+                positions.push_back(offset);
+                offset += advance;
+            }
+            QGlyphRun glyphs;
+            glyphs.setRawFont(font);
+            glyphs.setGlyphIndexes(indexes);
+            glyphs.setPositions(positions);
+            painter_.save();
+            painter_.setPen(qtColor(color));
+            painter_.drawGlyphRun(qtPoint(position + Vec{0, static_cast<float>(size)}), glyphs);
+            painter_.restore();
+            return;
+        }
+    }
+
     const auto pixel = std::max(1.f, static_cast<float>(size) / 8);
     float x = position.x;
     for (char letter : words) {
@@ -178,13 +232,13 @@ void RenderSurface::text(Vec position, std::string_view words, unsigned size, Co
         x += pixel * 6;
     }
 }
+
 bool RenderSurface::sprite(std::string_view id, Rect area, float time, bool flip, bool flash) {
     return animatedSprite(id, {}, area, time, flip, flash);
 }
+
 bool RenderSurface::animatedSprite(std::string_view id, std::string_view pose, Rect area,
                                   float time, bool flip, bool flash) {
-    if (!sprites_.has(id, pose)) return false;
-    flush();
-    return sprites_.draw(window_, id, pose, area, time, flip, flash);
+    return sprites_.draw(painter_, id, pose, area, time, flip, flash);
 }
 }

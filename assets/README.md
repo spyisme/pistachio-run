@@ -1,6 +1,6 @@
 # Asset credits
 
-The supplied `pistachio_assets.zip` preserves all original art, concept sheets and the crop manifest. `process_assets.py` reads the archive directly and generates the game-ready files under `processed/`. The source pack specifies no separate asset license. Procedural fallback artwork, fallback lettering and synthesized sounds come from the project code. SFML is distributed under the [SFML license](https://www.sfml-dev.org/license/).
+The supplied `pistachio_assets.zip` preserves all original art, concept sheets and the crop manifest. `process_assets.py` reads the archive directly and generates the game-ready files under `processed/`. The source pack specifies no separate asset license. Procedural fallback artwork, fallback lettering and synthesized sounds come from the project code.
 
 Put optional replacements in `sprites/`, `fonts/` and `audio/`. Record each external asset's author, source and license here when adding it, and include any notices required by its license.
 

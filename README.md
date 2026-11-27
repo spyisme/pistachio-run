@@ -1,32 +1,50 @@
 # Escape from Pistachio
 
-Fight through five dessert-themed stages and defeat King Pistachio. This university OOP project uses C++17, SFML 3 and CMake.
+Fight through five dessert-themed stages and defeat King Pistachio. This university OOP project uses C++17, Qt 6 and CMake.
 
 [Presentation notes](docs/presentation.html) · [Class diagram and OOP guide](docs/OOP.md)
 
 ## Windows
 
-Install Visual Studio 2022 or newer with **Desktop development with C++** and CMake 3.24 or newer. Open Developer PowerShell for Visual Studio and run these commands from the project folder.
+Install Visual Studio 2022 or newer with **Desktop development with C++**, CMake 3.24 or newer, and a matching Qt 6.2+ MSVC x64 kit with **Qt Multimedia**. Open Developer PowerShell for Visual Studio and replace the example Qt path with your kit's path.
 
 ```powershell
-cmake -S . -B .local/build -A x64
-cmake --build .local/build --config Release --parallel
-.\.local\build\Release\escape_from_pistachio.exe
+cmake -S . -B .local/build-qt -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.7.3/msvc2022_64"
+cmake --build .local/build-qt --config Release --parallel
+.\.local\build-qt\Release\escape_from_pistachio.exe
 ```
 
-CMake uses an installed SFML 3 package, the local x64 SDK ZIP in `.local/dependencies/`, or the pinned SFML 3.0.2 source download. Keep the copied `levels/`, `assets/` and SFML DLLs beside the executable. The game has fallback art and synthesized sounds for missing optional assets.
+CMake copies the game data and runs `windeployqt` when the kit provides it. Keep the copied `levels/`, `assets/`, Qt DLLs and plugin folders beside the executable. The game has fallback art and synthesized sounds for missing optional assets.
 
 ## Linux
 
-Use a C++17 compiler, CMake 3.24 or newer and SFML 3. For a Debian or Ubuntu source build with X11, install the platform dependencies first.
+Use a C++17 compiler, CMake 3.24 or newer and Qt 6.2 or newer. Debian and Ubuntu provide the required Qt modules in these packages.
 
 ```sh
-sudo apt install build-essential cmake libx11-dev libxrandr-dev libxcursor-dev \
-  libxi-dev libudev-dev libgl1-mesa-dev libfreetype-dev libflac-dev libvorbis-dev libogg-dev
-cmake -S . -B .local/build -DCMAKE_BUILD_TYPE=Release
-cmake --build .local/build --parallel
-./.local/build/escape_from_pistachio
+sudo apt install build-essential cmake qt6-base-dev qt6-multimedia-dev
+cmake -S . -B .local/build-qt -DCMAKE_BUILD_TYPE=Release
+cmake --build .local/build-qt --parallel
+./.local/build-qt/escape_from_pistachio
 ```
+
+## Embed in another Qt game
+
+Add this repository as a CMake subdirectory in the host project and link the host executable against the game widget.
+
+```cmake
+add_subdirectory(pistachio-run-main)
+target_link_libraries(your_game PRIVATE Pistachio::Game)
+```
+
+Within your existing `QApplication`, include `pistachio/Game.hpp` and add the widget to a layout or a stacked page.
+
+```cpp
+auto* gameWidget = new pistachio::Game(gameDataPath, parentWidget);
+layout->addWidget(gameWidget);
+gameWidget->setFocus();
+```
+
+Pass a `std::filesystem::path` to the game's source folder, its original `assets/` folder, or a packaged folder containing `levels/` and `assets/`. When added as a subdirectory, the standalone executable is disabled by default. The in-game Quit action closes the game widget. The host owns its application event loop and copies the game data when packaging its executable.
 
 ## Controls and rules
 
@@ -50,12 +68,12 @@ Collect nuts for points and use keys to open marked crates. Weapons have separat
 | --- | --- |
 | `game/` | C++ headers, sources and headless tests |
 | `assets/` | Artwork, levels, original art archive and atlas processor |
-| `.local/` | Ignored build output and local SFML SDK |
+| `.local/` | Ignored build output |
 | `docs/` | Presentation notes and detailed OOP guide |
 
 ## Tests and artwork
 
-Run the existing suite with `ctest --test-dir .local/build -C Release --output-on-failure`. Configure with `-DPISTACHIO_BUILD_GAME=OFF` to build the tests without SFML. On a single-config generator such as Ninja on Linux, omit `-C Release`.
+Run the existing suite with `ctest --test-dir .local/build-qt -C Release --output-on-failure`. Configure with `-DPISTACHIO_BUILD_GAME=OFF` to build the core tests without Qt. On a single-config generator such as Ninja on Linux, omit `-C Release`.
 
 The runtime uses `assets/processed/atlas.txt` to find animation frames and pivots. `manifest.json` contains the same data for inspection. `assets/panoramas/bg1.png` through `bg3.png` contain the street, factory and palace images. The game dims them at render time.
 

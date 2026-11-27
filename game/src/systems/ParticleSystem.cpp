@@ -13,7 +13,7 @@ constexpr Profile profiles[]{
 };
 const Profile& profile(Effect effect) { return profiles[static_cast<std::size_t>(effect)]; }
 }
-void ParticleSystem::emit(Effect effect, Vec center, Color color, float size, int facing) {
+void ParticleSystem::emitEffect(Effect effect, Vec center, Color color, float size, int facing) {
     const auto& spec = profile(effect);
     if (flashes_.size() < 80 && (effect == Effect::Slash || effect == Effect::Muzzle || effect == Effect::Chocolate))
         flashes_.push_back({effect, center, color, spec.lifetime, spec.lifetime, size, facing});

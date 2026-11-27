@@ -8,7 +8,7 @@ class Canvas;
 enum class Effect { Punch, Slash, Muzzle, Impact, Chocolate, Collect, Crate };
 class ParticleSystem {
 public:
-    void emit(Effect effect, Vec center, Color color, float size = 30.f, int facing = 1);
+    void emitEffect(Effect effect, Vec center, Color color, float size = 30.f, int facing = 1);
     void score(Vec position, int points, Color color);
     void update(float dt);
     void render(Canvas& canvas) const;

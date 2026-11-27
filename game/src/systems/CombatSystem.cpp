@@ -13,12 +13,12 @@ void CombatSystem::hit(Team source, CombatTarget& target, Damage damage, Color c
     cue(Cue::Hit);
     if (target.team() == Team::Player && damage.ailment != Ailment::None)
         cue(ailmentInfo(damage.ailment).sound);
-    particles_.emit(Effect::Impact, target.combatBounds().center(), color);
+    particles_.emitEffect(Effect::Impact, target.combatBounds().center(), color);
 }
 void CombatSystem::launch(Shot shot) { shots_.push_back(shot); }
 void CombatSystem::cue(Cue sound) { cues_.push_back(sound); }
 void CombatSystem::effect(Effect fx, Vec center, Color color, float size, int facing) {
-    particles_.emit(fx, center, color, size, facing);
+    particles_.emitEffect(fx, center, color, size, facing);
 }
 void CombatSystem::resolve(const std::vector<CombatTarget*>& targets) {
     for (const auto& hitbox : hitboxes_) {
